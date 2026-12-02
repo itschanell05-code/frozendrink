@@ -21,12 +21,12 @@ export function preview(host,file){
  const floor=new THREE.Mesh(new THREE.CylinderGeometry(.63,.70,.075,64),new THREE.MeshStandardMaterial({color:0xffe0f0,roughness:.45,metalness:.1}));floor.position.y=-.045;scene.add(floor);
  let dead=false,frame,mixer,display,animateBackup,firstResize=true,abort=new AbortController(),elapsed=0;
  const clock=new THREE.Clock(),loader=new GLTFLoader();
- function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(firstResize){firstResize=false;camera.position.set(0,1.05,Math.max(3.85,3.1/Math.max(.45,camera.aspect)));controls.update();}}
+ function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(firstResize){firstResize=false;camera.position.set(0,1.05,Math.max(3.85,2.05/Math.max(.38,camera.aspect)));controls.update();}}
  const ro=new ResizeObserver(resize);ro.observe(host);resize();
  function put(model){
-  if(display){scene.remove(display);dispose(display);}
   const b=new THREE.Box3().setFromObject(model),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
   if(!Number.isFinite(s.y)||s.y<=0)throw Error('Geometría vacía');
+  if(display){scene.remove(display);dispose(display);}
   const group=new THREE.Group(),scale=1.78/s.y;
   group.add(model);group.scale.setScalar(scale);
   model.position.x-=c.x;model.position.y-=b.min.y;model.position.z-=c.z;
