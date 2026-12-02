@@ -1,12 +1,12 @@
-# Granizado de FrozenDrink — lobby 0.3
+# Granizado de FrozenDrink — lobby 0.4
 
-Pantalla de inicio. No incluye todavía salas o partidas reales.
+Pantalla de inicio; no incluye salas ni partidas reales.
 
 ## GitHub y Render
-Subir el contenido del ZIP a la raíz del repositorio existente. Render Web Service Node: Build `npm install`, Start `npm start`. El postinstall intenta descargar el GIF auténtico desde Tenor a public/assets/lobby.gif. Si no se puede descargar, el navegador intenta cargar la URL directa y, en último caso, muestra el PNG original con movimiento CSS. Para garantizar independencia de Tenor, descargar el GIF real desde https://tenor.com/view/ay-eso-si-jamas-gif-20521242 y guardarlo como public/assets/lobby.gif (no una captura PNG renombrada). Verificar permisos de uso de multimedia antes de publicar.
+Sube el contenido de este ZIP a la raíz del repositorio existente. Web Service Node: Build `npm install`, Start `npm start`. El postinstall intenta descargar el GIF desde Tenor a `public/assets/lobby.gif`. Si falta el archivo local, el navegador prueba la URL de Tenor, y si falla muestra el PNG original, sin ilustración provisional. El archivo enviado originalmente es un PNG de un solo fotograma. Para garantizar la animación desde el primer acceso y eliminar dependencia de Tenor, guarda un GIF animado auténtico en `public/assets/lobby.gif` antes de subirlo. Verifica los permisos de los recursos multimedia antes de publicar.
 
-## Música
-El MP3 original se reproduce en bucle. Se intenta iniciar al cargar la página, sin botón ni aviso de activación. Chrome, Edge y otros navegadores pueden bloquear autoplay con sonido; en ese caso se vuelve a intentar con la primera interacción válida. El volumen sigue siendo ajustable. La música se pausa al ocultar la pestaña y se reanuda al regresar, si el navegador lo permite.
+## Inicio y música
+El lobby comienza difuminado con el botón Iniciar. Al pulsarlo se inicia el MP3 local en bucle, usando el gesto del usuario para permitir reproducción con sonido. El fondo se revela cuando el recurso visual está listo; si las fuentes animadas fallan, se revela el PNG original. El control de volumen se conserva. La música se pausa al ocultar la pestaña y se reanuda al regresar, si el navegador lo permite.
 
 ## Local
 Node >=20. `npm install` y `npm start`. Abrir http://localhost:3000.
