@@ -1,6 +1,6 @@
 const fs=require('node:fs/promises'),path=require('node:path');
 const root=path.join(__dirname,'..','public','assets');
-const sources=require('../public/assets/model-sources.json');
+
 const gif=b=>b.length>13&&['GIF89a','GIF87a'].includes(b.subarray(0,6).toString());
 function glb(b){
   try {
@@ -29,8 +29,8 @@ async function get(file,urls,validate){
   return {ok:false,errors};
 }
 async function main(){
-  const result=await Promise.all([get('lobby.gif',['https://media1.tenor.com/m/u4Ghr9mMuFoAAAAd/ay-eso-si-jamas.gif'],gif),...Object.entries(sources).map(([name,urls])=>get('models/'+name+'.glb',urls,glb))]);
-  await fs.writeFile(path.join(root,'model-status.json'),JSON.stringify(Object.fromEntries(['lobby',...Object.keys(sources)].map((k,i)=>[k,result[i]])),null,2));
-  console.log('[assets] Modelos validados:',result.slice(1).filter(x=>x.ok).length+'/'+Object.keys(sources).length);
+  const result=await Promise.all([get('lobby.gif',['https://media1.tenor.com/m/u4Ghr9mMuFoAAAAd/ay-eso-si-jamas.gif'],gif)]);
+  await fs.writeFile(path.join(root,'model-status.json'),JSON.stringify(Object.fromEntries(['lobby'].map((k,i)=>[k,result[i]])),null,2));
+  console.log('[assets] Personajes locales: no requieren descargas GLB.');
 }
 main().catch(e=>console.warn('[assets] Error:',e.message));
