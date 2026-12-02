@@ -5,6 +5,7 @@ const root = path.join(__dirname, 'public');
 const routes = {
   '/': ['index.html','text/html; charset=utf-8'],
   '/index.html': ['index.html','text/html; charset=utf-8'],
+  '/assets/lobby.gif': ['assets/lobby.gif','image/gif'],
   '/assets/lobby.png': ['assets/lobby.png','image/png'],
   '/assets/musica.mp3': ['assets/musica.mp3','audio/mpeg']
 };

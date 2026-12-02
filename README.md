@@ -1,13 +1,12 @@
-# Granizado de FrozenDrink — lobby 0.2
+# Granizado de FrozenDrink — lobby 0.3
 
-Pantalla inicial arcade rosada, con imagen y música incorporadas en el proyecto. Sin Google Drive ni YouTube. Por ahora el botón Jugar abre un aviso de la siguiente fase; no incluye salas o partidas reales.
-
-## Ejecutar
-Node.js 20 o superior. En la raíz: `npm start`. Abrir http://localhost:3000. Sin dependencias externas.
+Pantalla de inicio. No incluye todavía salas o partidas reales.
 
 ## GitHub y Render
-Descomprimir y subir todo el contenido a GitHub, incluida la carpeta public/assets. En Render crear un Web Service de Node: build `npm install`, start `npm start`. Se incluye render.yaml; Render inyecta PORT automáticamente.
+Subir el contenido del ZIP a la raíz del repositorio existente. Render Web Service Node: Build `npm install`, Start `npm start`. El postinstall intenta descargar el GIF auténtico desde Tenor a public/assets/lobby.gif. Si no se puede descargar, el navegador intenta cargar la URL directa y, en último caso, muestra el PNG original con movimiento CSS. Para garantizar independencia de Tenor, descargar el GIF real desde https://tenor.com/view/ay-eso-si-jamas-gif-20521242 y guardarlo como public/assets/lobby.gif (no una captura PNG renombrada). Verificar permisos de uso de multimedia antes de publicar.
 
-## Recursos locales
-- `public/assets/lobby.png`: archivo aportado como ay-eso-si-jamas.gif. Sus bytes originales corresponden a PNG estático (512 × 640, un solo fotograma), por lo que se conserva sin recodificar, con extensión PNG correcta. El diseño le aplica un movimiento CSS ligero. Para reproducir la animación original será necesario el GIF real con varios fotogramas.
-- `public/assets/musica.mp3`: MP3 proporcionado por el usuario, sin recodificar. Duración aproximada 29 segundos; reproducción en bucle. Los navegadores pueden bloquear la reproducción automática con sonido; usar Activar música. Se pausa al salir del inicio y al ocultar la pestaña. Verificar autorización para publicar el audio y la imagen en un repositorio público.
+## Música
+El MP3 original se reproduce en bucle. Se intenta iniciar al cargar la página, sin botón ni aviso de activación. Chrome, Edge y otros navegadores pueden bloquear autoplay con sonido; en ese caso se vuelve a intentar con la primera interacción válida. El volumen sigue siendo ajustable. La música se pausa al ocultar la pestaña y se reanuda al regresar, si el navegador lo permite.
+
+## Local
+Node >=20. `npm install` y `npm start`. Abrir http://localhost:3000.
