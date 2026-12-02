@@ -1,12 +1,15 @@
-# Granizado de FrozenDrink — lobby 0.4
+# FrozenDrink 0.5
 
-Pantalla de inicio; no incluye salas ni partidas reales.
+Lobby y menú con transiciones; salas privadas de 1–5 participantes; selección de personaje y rol, estado lista, bots para roles vacantes; ronda de prueba de comandas sincronizada por el servidor. No incluye aún el mapa 3D jugable ni las mecánicas completas de cocina, cambio, etc.
 
-## GitHub y Render
-Sube el contenido de este ZIP a la raíz del repositorio existente. Web Service Node: Build `npm install`, Start `npm start`. El postinstall intenta descargar el GIF desde Tenor a `public/assets/lobby.gif`. Si falta el archivo local, el navegador prueba la URL de Tenor, y si falla muestra el PNG original, sin ilustración provisional. El archivo enviado originalmente es un PNG de un solo fotograma. Para garantizar la animación desde el primer acceso y eliminar dependencia de Tenor, guarda un GIF animado auténtico en `public/assets/lobby.gif` antes de subirlo. Verifica los permisos de los recursos multimedia antes de publicar.
-
-## Inicio y música
-El lobby comienza difuminado con el botón Iniciar. Al pulsarlo se inicia el MP3 local en bucle, usando el gesto del usuario para permitir reproducción con sonido. El fondo se revela cuando el recurso visual está listo; si las fuentes animadas fallan, se revela el PNG original. El control de volumen se conserva. La música se pausa al ocultar la pestaña y se reanuda al regresar, si el navegador lo permite.
+## Render
+- Subir el contenido de este ZIP a la raíz del repositorio existente (reemplazar archivos).
+- Build: `npm install`; Start: `npm start`; Health: `/health`; Node >=20.
+- El postinstall descarga el GIF y cinco GLB de Avatar Studio/Rocketbox. Los modelos no vienen en el ZIP porque no se pudo acceder a internet desde el entorno de elaboración. Si no se descargan, el visor intenta la URL remota y muestra un mensaje si falla. Los nombres de archivo se basan en el catálogo publicado. El quinto personaje es Invitada Frozen, provisional. La licencia MIT está en public/assets/MODEL-LICENSE.txt.
+- El GIF original recibido es PNG de un solo fotograma. Si no está el GIF animado local se carga en segundo plano desde Tenor; no bloquea el botón Iniciar. Puedes subir el GIF real a public/assets/lobby.gif.
+- El audio MP3 suministrado se reproduce mediante el clic en Iniciar. No espera al GIF.
+- Estado de salas en memoria del servidor: no persiste al reiniciar o desplegar; un único proceso/instancia. No hay reconexión persistente. Las salas inactivas caducan tras 30 minutos.
+- Una cocinera: pedidos cada 4 s, meta 22; dos cocineras: 2.6 s, meta 34. El anfitrión inicia cuando todas están listas; se cubren roles faltantes con bots. Cinco personas máximo y personajes exclusivos.
 
 ## Local
-Node >=20. `npm install` y `npm start`. Abrir http://localhost:3000.
+`npm install`, luego `npm start`, abrir http://localhost:3000. `npm test` comprueba lógica del servidor. No abras el HTML como file://.
