@@ -1,0 +1,32 @@
+{
+  "sophia": [
+    "https://models.codelove.in/models/business-female-01.glb",
+    "https://memoriesrohit.github.io/avatar-studio/models/sophia.glb",
+    "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/sophia.glb",
+    "https://avatar-studio-six-nu.vercel.app/models/sophia.glb"
+  ],
+  "mia": [
+    "https://models.codelove.in/models/business-female-02.glb",
+    "https://memoriesrohit.github.io/avatar-studio/models/mia.glb",
+    "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/mia.glb",
+    "https://avatar-studio-six-nu.vercel.app/models/mia.glb"
+  ],
+  "priya": [
+    "https://models.codelove.in/models/business-female-03.glb",
+    "https://memoriesrohit.github.io/avatar-studio/models/priya.glb",
+    "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/priya.glb",
+    "https://avatar-studio-six-nu.vercel.app/models/priya.glb"
+  ],
+  "emma": [
+    "https://models.codelove.in/models/business-female-04.glb",
+    "https://memoriesrohit.github.io/avatar-studio/models/emma.glb",
+    "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/emma.glb",
+    "https://avatar-studio-six-nu.vercel.app/models/emma.glb"
+  ],
+  "olivia": [
+    "https://models.codelove.in/models/female-adult-01.glb",
+    "https://memoriesrohit.github.io/avatar-studio/models/olivia.glb",
+    "https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/olivia.glb",
+    "https://avatar-studio-six-nu.vercel.app/models/olivia.glb"
+  ]
+}
