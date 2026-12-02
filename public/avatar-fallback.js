@@ -16,7 +16,7 @@ export function makeBackup(name){
  function loft(p,c,rows,x=0,y=0,z=0){
   const n=32,positions=[],indices=[];
   for(const [h,rx,rz,offset=0] of rows)for(let i=0;i<=n;i++){const a=i*2*Math.PI/n;positions.push(rx*Math.cos(a),h,rz*Math.sin(a)+offset);}
-  for(let j=0;j<rows.length-1;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+n+1;indices.push(a,b,a+1,b,b+1,a+1);}
+  for(let j=0;j<rows.length-1;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+n+1;if(rows[j+1][0]>rows[j][0])indices.push(a,b,a+1,b,b+1,a+1);else indices.push(a,a+1,b,b,a+1,b+1);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();return add(p,g,c,x,y,z);
  }
  function curve(p,c,points,r=.004){return add(p,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(q=>new T.Vector3(...q))),18,r,7,false),c);}
