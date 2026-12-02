@@ -22,3 +22,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Alternative Rocketbox GLB models (MIT, license embedded): CodeLove, https://models.codelove.in/models/business-female-01/ through business-female-04/ and https://models.codelove.in/models/female-adult-01/.
+Source URLs: model-sources.json. The local stylized fallback is project code, not a Rocketbox asset.
