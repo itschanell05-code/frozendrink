@@ -48,3 +48,8 @@ Los ocho MP3 originales subidos a la raíz se conectan mediante rutas de audio p
 - Ocho ambientaciones, paciencia y recetas diferenciadas, oleadas, averías reparables, bonus y viralidad. Partículas y confeti, animación procedural de baile, efectos sonoros sintetizados originales con interruptor SFX. Los ocho MP3 siguen al 50%.
 - Bots con A* sobre rejilla de colisiones, uso de estaciones de cocina y servicio. Marketing bot simula resultados; no juega cada flecha. Clientes mantienen trayectorias predeterminadas. No hay comunicación con TikTok real.
 - Pruebas: npm test. La lógica fue comprobada con simulación; queda pendiente validar rendimiento, latencia, animaciones y audio en navegador real.
+
+## V0.10 — Frozen Business Club
+- Fondo ficticio compartido de $80.000 al iniciar cada jornada. Se liquidan ventas entregadas, propinas, costes de preparación/desperdicio y bonus de $30.000 por meta. Los pedidos cobrados no entregados se reembolsan y no cuentan como ventas. Sin deuda.
+- Tienda entre rondas: 40 segundos o continuar antes por decisión de la anfitriona. Compras únicas, validadas en servidor; se conservan hasta finalizar la jornada y se aplican desde la siguiente ronda. Seis mejoras con efectos funcionales y detalles visuales. Mesas premium mejoran comodidad/propinas, no aumentan el número de mesas físicas.
+- Se mantienen las ocho canciones al 50%, las salas y los eventos. No hay pagos reales ni persistencia entre jornadas o reinicios del servidor. Balance provisional, sujeto a pruebas de juego.
