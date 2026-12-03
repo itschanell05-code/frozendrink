@@ -18,7 +18,7 @@ function action(r,p,d,now=Date.now()){
   const epoch=v.next++;v.peers.set(p.id,{epoch,seen:now,queue:[],serial:0,window:now,count:0});
   return {epoch,iceServers:ice(),peers:[],messages:[]};
  }
- if(kind==='leave'){leave(r,p);return {ok:true};}
+ if(kind==='leave'){if(v.peers.get(p.id)?.epoch===d.epoch)leave(r,p);return {ok:true};}
  const me=v.peers.get(p.id);
  if(!me||d.epoch!==me.epoch)fail('Sesión de voz vencida.',409);
  me.seen=now;
