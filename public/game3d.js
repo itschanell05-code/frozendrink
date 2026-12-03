@@ -1,8 +1,9 @@
 import * as T from 'three';
-import {buildShop} from './shop.js?v=070';
-import {createKitchen} from './kitchen3d.js?v=070';
+import {buildShop} from './shop.js?v=090';
+import {createKitchen} from './kitchen3d.js?v=090';
 import {createService} from './service3d.js?v=080';
-import {makeCharacter} from './avatar-fallback.js?v=061';
+import {createMarketing} from './marketing3d.js?v=090';
+import {makeCharacter} from './avatar-fallback.js?v=090';
 import './motion.js?v=061';
 const {advance,blocked}=globalThis.FrozenMotion;
 const models={luna:'sophia',monie:'mia',tifa:'priya',trixie:'emma',guest:'olivia'};
@@ -10,7 +11,7 @@ const roleNames={cook:'Cocinera',waiter:'Mesera',cashier:'Cajera',marketing:'Mar
 const clamp=T.MathUtils.clamp, smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 export async function createGame(host,initial,onAction){
- const res=await fetch('/shop-layout.json?v=060');if(!res.ok)throw Error('No se pudo cargar el plano');const layout=await res.json();const kRes=await fetch('/kitchen-config.json?v=070');if(!kRes.ok)throw Error('No se pudo cargar la cocina');const kConfig=await kRes.json();const sRes=await fetch('/service-config.json?v=080');if(!sRes.ok)throw Error('No se pudo cargar el servicio');const serviceConfig=await sRes.json();
+ const res=await fetch('/shop-layout.json?v=060');if(!res.ok)throw Error('No se pudo cargar el plano');const layout=await res.json();const kRes=await fetch('/kitchen-config.json?v=070');if(!kRes.ok)throw Error('No se pudo cargar la cocina');const kConfig=await kRes.json();const sRes=await fetch('/service-config.json?v=080');if(!sRes.ok)throw Error('No se pudo cargar el servicio');const serviceConfig=await sRes.json();const mRes=await fetch('/marketing-config.json?v=090');if(!mRes.ok)throw Error('No se pudo cargar Marketing');const marketingConfig=await mRes.json();
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  host.prepend(renderer.domElement);renderer.domElement.setAttribute('aria-label','Establecimiento FrozenDrink en tres dimensiones');
@@ -20,7 +21,7 @@ export async function createGame(host,initial,onAction){
  const sun=new T.DirectionalLight(0xfff0e4,3);sun.position.set(9,19,13);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-15,right:15,top:14,bottom:-14,near:1,far:45});sun.shadow.normalBias=.045;sun.shadow.bias=-.0003;scene.add(sun);
  const fill=new T.DirectionalLight(0xf3d1fa,1.0);fill.position.set(-8,10,-7);scene.add(fill);
  const ground=new T.Mesh(new T.PlaneGeometry(160,160),new T.MeshStandardMaterial({color:0xdcb6cd,roughness:.92}));ground.rotation.x=-Math.PI/2;ground.position.y=-.44;ground.receiveShadow=true;scene.add(ground);
- const shop=buildShop(scene,layout);const kitchen=createKitchen(scene,host,kConfig,d=>onAction(d));const service=createService(scene,host,serviceConfig,kConfig,d=>onAction(d));
+ const shop=buildShop(scene,layout);const kitchen=createKitchen(scene,host,kConfig,d=>onAction(d));const service=createService(scene,host,serviceConfig,kConfig,d=>onAction(d));const marketing=createMarketing(scene,host,marketingConfig,d=>onAction(d));
  // Actual world-space order display: a live texture attached to the player's work station.
  const boardCanvas=document.createElement('canvas');boardCanvas.width=768;boardCanvas.height=384;const boardCtx=boardCanvas.getContext('2d');
  const boardTex=new T.CanvasTexture(boardCanvas);boardTex.colorSpace=T.SRGBColorSpace;
@@ -57,10 +58,10 @@ export async function createGame(host,initial,onAction){
  function reconcile(next){room=next;offset=(next.game.serverNow||Date.now())-Date.now();for(const p of next.players){const a=avatars.get(p.id)||makeAvatar(p);a.p=p;a.received=performance.now();}for(const [id,a] of avatars){if(!next.players.some(p=>p.id===id)){scene.remove(a.root);dispose(a.root);a.tag.remove();avatars.delete(id);}}}
  reconcile(initial);
  const me=()=>room.players.find(p=>p.id===room.you);
- function motion(){const active=room.phase==='playing'&&Date.now()+offset>=room.game.starts;let x=0,z=0;if(active){x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);z=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);}return {x,z,run:keys.has('ShiftLeft')||keys.has('ShiftRight')};}
- function keydown(e){if(e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(/^(Key[WASDEFQ]|Arrow|Shift|Digit[1-8])/.test(e.code)){e.preventDefault();keys.add(e.code);}if(!e.repeat){const key=e.code==='KeyE'?'E':e.code==='KeyF'?'F':e.code==='KeyQ'?'Q':/^Digit[1-8]$/.test(e.code)?e.code.slice(-1):null;if(key&&!kitchen.use(key)&&!service.use(key)&&key==='E')onAction();}}
+ function motion(){const active=room.phase==='playing'&&Date.now()+offset>=room.game.starts;let x=0,z=0;if(active&&!marketing.locked()){x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);z=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);}return {x,z,run:keys.has('ShiftLeft')||keys.has('ShiftRight')};}
+ function keydown(e){if(e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;const danceKey={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'}[e.code];if(danceKey&&marketing.locked()){e.preventDefault();if(!e.repeat)marketing.use(danceKey);return;}if(/^(Key[WASDEFQ]|Arrow|Shift|Digit[1-8])/.test(e.code)){e.preventDefault();keys.add(e.code);}if(!e.repeat){const key=e.code==='KeyE'?'E':e.code==='KeyF'?'F':e.code==='KeyQ'?'Q':/^Digit[1-8]$/.test(e.code)?e.code.slice(-1):null;if(key&&!marketing.use(key)&&!kitchen.use(key)&&!service.use(key)&&key==='E')onAction();}}
  function keyup(e){keys.delete(e.code);}const clear=()=>keys.clear();window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
- const touch=document.createElement('div');touch.className='fd-touch';for(const [key,label] of [['KeyW','↑'],['KeyA','←'],['KeyS','↓'],['KeyD','→'],['KeyE','E']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',key==='KeyE'?'Interactuar':label);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(key==='KeyE'){if(!kitchen.use('E')&&!service.use('E'))onAction();}else keys.add(key);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(key);touch.append(b);}host.append(touch);
+ const touch=document.createElement('div');touch.className='fd-touch';for(const [key,label] of [['KeyW','↑'],['KeyA','←'],['KeyS','↓'],['KeyD','→'],['KeyE','E']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',key==='KeyE'?'Interactuar':label);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(key==='KeyE'){if(!marketing.use('E')&&!kitchen.use('E')&&!service.use('E'))onAction();}else if(marketing.locked()){marketing.use(({KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right'})[key]);}else keys.add(key);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(key);touch.append(b);}host.append(touch);
  function resize(){const w=host.clientWidth,h=host.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}}const ro=new ResizeObserver(resize);ro.observe(host);resize();
  const camshots=[
   {p:v(13,7,18),a:v(3,1.8,5),to:v(7,4.6,12),at:v(4,1.7,7)},
@@ -77,7 +78,7 @@ export async function createGame(host,initial,onAction){
  function update(){
   if(dead)return;frame=requestAnimationFrame(update);const n=performance.now(),dt=Math.min(.05,(n-last)/1000);last=n;if(document.hidden)return;
   const now=Date.now()+offset,g=room.game,t=now/1000,elapsed=Math.max(0,(now-g.introAt)/1000),active=room.phase==='playing'&&now>=g.starts;
-  shop.update(t,smooth((elapsed-3)/2),active,g.stock);updateBoard(now);
+  shop.update(t,smooth((elapsed-3)/2),active,g.stock,g.broken);if(g.theme){const tint=new T.Color(g.theme.color);scene.background.lerp(tint,.015);scene.fog.color.copy(scene.background);fill.color.lerp(tint,.02);sun.color.lerp(g.round===6?new T.Color('#ff7c91'):new T.Color('#fff0e4'),.025);}updateBoard(now);
   for(const a of avatars.values()){
    const p=a.p.pos;if(!p)continue;const self=a.p.id===room.you,blend=1-Math.exp(-dt*(self?16:12));let pose=p;
    if(self&&active){
@@ -94,9 +95,9 @@ export async function createGame(host,initial,onAction){
     pose=pred;a.root.position.x=pred.x;a.root.position.z=pred.z;
    }else{if(self)Object.assign(a.pred,p);a.root.position.x=T.MathUtils.lerp(a.root.position.x,p.x,blend);a.root.position.z=T.MathUtils.lerp(a.root.position.z,p.z,blend);}
    const angle=Math.atan2(Math.sin(pose.yaw-a.root.rotation.y),Math.cos(pose.yaw-a.root.rotation.y));a.root.rotation.y+=angle*(1-Math.exp(-dt*14));
-   a.character.animate(t+a.phase,active&&pose.moving,pose.run,active?(pose.speed||0):0,Boolean(a.p.prep?.size||a.p.delivery));a.ring.material.opacity=self?.85:.35;
+   a.character.animate(t+a.phase,active&&pose.moving,pose.run,active?(pose.speed||0):0,Boolean(a.p.prep?.size||a.p.delivery),active&&g.marketing?.challenge?.owner===a.p.id&&['dance','live'].includes(g.marketing.challenge.kind));a.ring.material.opacity=self?.85:.35;
   }
-  kitchen.update(room,avatars,now,active);service.update(room,avatars,now,active);
+  kitchen.update(room,avatars,now,active);service.update(room,avatars,now,active);marketing.update(room,avatars,now,active);
   if(elapsed<15&&room.phase==='playing')cinematic(elapsed);else{
    const first=!selected;selected=true;overlay.classList.toggle('visible',elapsed<15.8&&room.phase==='playing');if(elapsed<15.8){overlay.querySelector('strong').textContent='¡ABRIMOS, REINAS!';overlay.querySelector('small').textContent='';}
    const a=avatars.get(room.you),p=a?.root.position||v(0,0,0),wide=camera.aspect<1.1?1.25:1;
@@ -110,6 +111,6 @@ export async function createGame(host,initial,onAction){
   if(++shadowCounter%7===0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);
  }
  update();
- return {update:reconcile,motion,destroy(){if(dead)return;dead=true;cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);kitchen.destroy();service.destroy();dispose(scene);renderer.dispose();renderer.domElement.remove();overlay.remove();nameLayer.remove();touch.remove();}};
+ return {update:reconcile,motion,destroy(){if(dead)return;dead=true;cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);kitchen.destroy();service.destroy();marketing.destroy();dispose(scene);renderer.dispose();renderer.domElement.remove();overlay.remove();nameLayer.remove();touch.remove();}};
 }
 function dispose(root){const gs=new Set(),ms=new Set(),ts=new Set();root.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){ms.add(m);for(const val of Object.values(m))if(val?.isTexture)ts.add(val);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
