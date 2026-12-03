@@ -56,7 +56,7 @@ export function buildShop(scene,layout){
  flavors.forEach(([n,c],j)=>machine(-8.1+j*1.31,-6.55,n,c));
  counter(-.6,-2.7,5,1.05,0xd77fae);label('PICK UP / ENTREGA',4.5,.28,-.6,.57,-2.145,world,{color:'#fff9f6',size:.67});
  function cup(x,y,z,c,p=world){const g=group(x,y,z,p);cyl(.105,.074,.25,c,0,.125,0,g,.35);cyl(.112,.112,.025,white,0,.26,0,g);const s=cyl(.012,.012,.25,0xf598c6,.04,.35,0,g);s.rotation.z=-.18;return g;}
- for(let j=0;j<4;j++)cup(-2.4+j*.37,1.035,-2.7,flavors[j][1]);
+ // The pickup counter now displays actual completed cups, managed by kitchen3d.js.
  for(let j=0;j<5;j++){const x=-.6+j*.47;box(.39,.18,.63,steel,x,1.13,-2.7,world,.035);box(.33,.15,.54,[0xf1658e,0xb51f4d,0x81b4e2,0xe0af5b,0x9d71d0][j],x,1.175,-2.7,world,.03);for(let k=0;k<6;k++)sphere(.035,[0xff8eb1,0xfbd683,0x9edac2][k%3],x-.11+(k%3)*.10,1.26,-2.85+Math.floor(k/3)*.2);}
  const fridge=group(-8.8,0,-3.9);box(1.1,2.25,3.2,steel,0,1.125,0,fridge,.08,.38,.35);for(let k=0;k<2;k++){const z=-.77+k*1.54;box(.075,1.83,1.38,0x90b9c0,.58,1.15,z,fridge,.045,.24,.15);box(.09,.72,.06,deep,.65,1.25,z+.48,fridge,.03);for(let j=0;j<3;j++)box(.08,.04,1.22,white,.64,.55+j*.55,z,fridge);}
  const store=group(9,0,4.8);for(let y=.28;y<2.5;y+=.55){box(.85,.07,3.6,steel,0,y,0,store);for(let z=-1.35;z<1.5;z+=.7){box(.56,.38,.56,0xc6a081,0,y+.23,z,store,.035);box(.58,.04,.08,0xe4c8aa,0,y+.43,z,store);}}for(const z of [-1.7,1.7])for(const x of [-.4,.4])box(.06,2.65,.06,deep,x,1.32,z,store);
@@ -86,7 +86,7 @@ export function buildShop(scene,layout){
  plant(-9.1,7);plant(8.9,-1.7);plant(2.1,8.8);plant(7.5,8.8);
  // Station markers live on the ground and are shared with collision map.
  const markers=layout.stations.map((s,i)=>{const colors=[0xef67af,0xa56be5,0xe0a05b,0x5cb7c9],g=group(s.x,.025,s.z);const r=mesh(new T.RingGeometry(.72,.79,64),new T.MeshBasicMaterial({color:colors[i],transparent:true,opacity:.75,side:T.DoubleSide}),0,0,0,g,false);r.rotation.x=-Math.PI/2;return r;});
- batchStatic(world);return {world,update(t,opening,active){for(const {g,s} of doors)g.position.x=4.8+s*(.75+1.15*opening);markers.forEach((m,i)=>m.material.opacity=(active?.56:.2)+Math.sin(t*2+i)*.12);machines.forEach(({drink},i)=>drink.scale.y=1+Math.sin(t*.9+i)*.008);},stationLabels:layout.stations};
+ batchStatic(world);return {world,update(t,opening,active,stock){for(const {g,s} of doors)g.position.x=4.8+s*(.75+1.15*opening);markers.forEach((m,i)=>m.material.opacity=(active?.56:.2)+Math.sin(t*2+i)*.12);machines.forEach(({drink,led},i)=>{const amount=Array.isArray(stock)?Math.max(.035,Math.min(1,stock[i]/6)):1;drink.scale.y=amount*(1+Math.sin(t*.9+i)*.008);drink.position.y=.365+.435*amount;if(led){led.material=mat(stock?.[i]===0?0xf35a64:0x64f599,.4,0,.9);}});},stationLabels:layout.stations};
 }
 
 // Bake opaque, stationary geometry into a small number of material batches.
