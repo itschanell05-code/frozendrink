@@ -214,3 +214,28 @@ test('V1.1: ten tables, seven safe spawns, cashier behind counter and alcohol-fr
  for(const t of svc.cfg.tables)assert.ok(!blocked(layout,t.serviceX,t.serviceZ));assert.ok(k.config.drinks.includes('Sin alcohol'));
  const a=create();action('ready',{...a,ready:true});action('start',a);const r=rooms.get(a.code);r.game.starts=Date.now()-1;r.game.orders.push({id:333,state:'cook',size:'Pequeño',flavor:'Mango Explosivo',drink:'Sin alcohol',toppings:[],deadline:Date.now()+90000});prepare(a.code,a,333);assert.equal(r.game.orders[0].cup.drink,'Sin alcohol');rooms.clear();
 });
+
+test('V1.1.2 difficulty settings are authoritative and persist across selected rounds',()=>{
+ const levels=require('../public/difficulties.json');
+ for(const level of levels){
+  const a=create(),b=join(a,'B');
+  assert.throws(()=>action('settings',{...b,start:3,count:2,difficulty:level.id}),/anfitriona/);
+  assert.throws(()=>action('settings',{...a,start:3,count:2,difficulty:'invalid'}),/dificultad válida/);
+  action('settings',{...a,start:3,count:2,difficulty:level.id});
+  action('settings',{...a,start:3,count:2});
+  assert.equal(action('state',b).room.settings.difficulty,level.id);
+  action('ready',{...a,ready:true});action('ready',{...b,ready:true});action('start',a);
+  const r=rooms.get(a.code),g=r.game;
+  assert.equal(g.difficulty.id,level.id);assert.equal(g.interval,Math.round(9000*level.interval/1.17));
+  assert.equal(g.goal,Math.round(10*level.goal));assert.equal(g.theme.patience,Math.round(100*level.patience));assert.equal(g.theme.toppings,level.maxToppings);
+  assert.throws(()=>action('settings',{...a,start:3,count:2,difficulty:'fundador'}),/anfitriona/);
+  g.starts=Date.now()-1;g.next=Date.now()-1;tick();assert.ok(g.orders[0].toppings.length<=level.maxToppings);
+  g.ends=Date.now()-1;tick();action('nextRound',a);tick();assert.equal(r.game.round,4);assert.equal(r.game.difficulty.id,level.id);
+  r.game.ends=Date.now()-1;tick();action('reset',a);assert.equal(r.settings.difficulty,level.id);assert.ok(r.players.filter(p=>p.bot).every(p=>p.ready));rooms.clear();
+ }
+});
+test('V1.1.2 beginner does not break machines even in final round',()=>{
+ const a=create();action('settings',{...a,start:8,count:1,difficulty:'egresado'});action('ready',{...a,ready:true});action('start',a);
+ const r=rooms.get(a.code),g=r.game,m=require('../marketing.js');g.starts=Date.now()-100;g.nextEvent=Date.now()-1;m.tick(r,Date.now(),()=>{});
+ assert.equal(g.broken.filter(Boolean).length,0);assert.ok(g.bonusQueue<=1);assert.equal(g.theme.toppings,1);rooms.clear();
+});
