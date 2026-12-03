@@ -7,20 +7,20 @@ const styles={
  emma:{label:'Trixie - La Zorra',skin:0xefc2a2,hair:0x523226,top:0xf18fbe,bottom:0x92c9ed,shoe:0x222129,iris:0x65462f,hip:1.08,waist:.92,bust:1,thigh:1.04,kind:'vest',length:.28},
  olivia:{label:'Invitada Frozen',skin:0xd6a17e,hair:0x201a20,top:0xddc7ae,bottom:0xddc7ae,shoe:0xffffff,iris:0x493128,hip:1,waist:.96,bust:1,thigh:1,kind:'beige',length:.27}
 };
-export function makeCharacter(name){
+export function makeCharacter(name,{game=false}={}){
  const v=styles[name]||styles.sophia, {skin,hair,top,bottom,shoe,iris,hip,waist,bust,thigh,kind}=v;
  const skirt=['pink','dj','beige'].includes(kind), jacket=['pink','dj'].includes(kind), boots=kind==='dj';
  const root=new T.Group(), cache=new Map();
  const mat=(c,rough=.65,metal=0)=>{const k=[c,rough,metal].join();if(!cache.has(k))cache.set(k,new T.MeshStandardMaterial({color:c,roughness:rough,metalness:metal,side:T.DoubleSide}));return cache.get(k);};
  const mesh=(p,g,c,x=0,y=0,z=0,rough=.65,metal=0)=>{const o=new T.Mesh(g,mat(c,rough,metal));o.position.set(x,y,z);p.add(o);return o;};
- const oval=(p,c,x,y,z,a,b,d,rough=.65,metal=0)=>{const o=mesh(p,new T.SphereGeometry(1,24,16),c,x,y,z,rough,metal);o.scale.set(a,b,d);return o;};
+ const oval=(p,c,x,y,z,a,b,d,rough=.65,metal=0)=>{const o=mesh(p,new T.SphereGeometry(1,game?14:24,game?10:16),c,x,y,z,rough,metal);o.scale.set(a,b,d);return o;};
  const bone=(p,x,y,z,n)=>{const b=new T.Bone();b.name=n;b.position.set(x,y,z);p.add(b);return b;};
- const curve=(p,c,points,r=.004,rough=.65)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(q=>new T.Vector3(...q))),Math.max(14,points.length*5),r,8,false),c,0,0,0,rough);
+ const curve=(p,c,points,r=.004,rough=.65)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(q=>new T.Vector3(...q))),Math.max(game?8:14,points.length*(game?3:5)),r,game?5:8,false),c,0,0,0,rough);
  // Smooth cross-section interpolation: sculpted silhouette, seamless contours, optional tailored panel.
  function loft(p,c,rows,{start=0,end=Math.PI*2,segments=48,pleat=0,rough=.65}={}){
-   rows=[...rows].sort((a,b)=>a[0]-b[0]);const positions=[],indices=[],samples=[];
+   if(game)segments=Math.min(segments,24);rows=[...rows].sort((a,b)=>a[0]-b[0]);const positions=[],indices=[],samples=[];
    const interp=(i,j,t)=>{const a=rows[Math.max(0,i-1)][j]||0,b=rows[i][j]||0,d=rows[i+1][j]||0,e=rows[Math.min(rows.length-1,i+2)][j]||0;return .5*((2*b)+(-a+d)*t+(2*a-5*b+4*d-e)*t*t+(-a+3*b-3*d+e)*t*t*t);};
-   for(let i=0;i<rows.length-1;i++)for(let j=0;j<5;j++){const t=j/5;samples.push([T.MathUtils.lerp(rows[i][0],rows[i+1][0],t),Math.max(0,interp(i,1,t)),Math.max(0,interp(i,2,t)),interp(i,3,t)]);}
+   for(let i=0;i<rows.length-1;i++)for(let j=0;j<(game?3:5);j++){const t=j/(game?3:5);samples.push([T.MathUtils.lerp(rows[i][0],rows[i+1][0],t),Math.max(0,interp(i,1,t)),Math.max(0,interp(i,2,t)),interp(i,3,t)]);}
    samples.push(rows.at(-1));
    samples.forEach(([y,rx,rz,off=0],j)=>{for(let i=0;i<=segments;i++){const a=start+(end-start)*i/segments,w=1+pleat*Math.cos(a*12)*(1-j/(samples.length-1));positions.push(rx*Math.cos(a)*w,y,rz*Math.sin(a)*w+off);}});
    for(let j=0;j<samples.length-1;j++)for(let i=0;i<segments;i++){const a=j*(segments+1)+i,b=a+segments+1;indices.push(a,b,a+1,b,b+1,a+1);}
