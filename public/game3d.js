@@ -103,7 +103,7 @@ export async function createGame(host,initial,onAction){
    const first=!selected;selected=true;overlay.classList.toggle('visible',elapsed<15.8&&room.phase==='playing');if(elapsed<15.8){overlay.querySelector('strong').textContent='¡ABRIMOS, REINAS!';overlay.querySelector('small').textContent='';}
    const a=avatars.get(room.you),p=a?.root.position||v(0,0,0),wide=camera.aspect<1.1?1.25:1;
    const aim=v(p.x*.28,0,p.z*.22),desired=v(aim.x,22*wide,aim.z+19*wide);
-   camera.position.lerp(desired,first?1:1-Math.exp(-dt*3));target.lerp(aim,first?1:1-Math.exp(-dt*3));camera.lookAt(target);
+   camera.position.lerp(desired,first?1:1-Math.exp(-dt*3));target.lerp(aim,first?1:1-Math.exp(-dt*3));if(active&&g.round===6&&g.event?.type==='breakdown'&&now-g.event.at<750&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){const a=(1-(now-g.event.at)/750)*.12;camera.position.x+=Math.sin(t*31)*a;camera.position.z+=Math.cos(t*27)*a;}camera.lookAt(target);
   }
   camera.updateMatrixWorld();
   for(const a of avatars.values()){
