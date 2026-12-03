@@ -1,8 +1,8 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const {action,rooms,tick}=require('../server');
 function create(mode='online'){const a=action('create',{name:'Luna',mode});return {code:a.room.code,token:a.token};}function join(c,n){const a=action('join',{code:c.code,name:n});return {code:c.code,token:a.token};}
-test('five players, unique avatars, role limits, host start, higher pressure and game workflow',()=>{const a=create();const all=[a,...['B','C','D','E'].map(n=>join(a,n))];let r=action('state',a).room;assert.equal(r.players.length,5);assert.equal(new Set(r.players.map(p=>p.character)).size,5);assert.equal(r.players.filter(p=>p.role==='cook').length,2);assert.throws(()=>join(a,'F'),/llena/);assert.throws(()=>action('select',{...all[0],role:'waiter'}),/completo/);assert.throws(()=>action('select',{...a,character:r.players[1].character}),/ocupado/);assert.throws(()=>action('start',all[1]),/anfitriona/);assert.throws(()=>action('start',a),/listas/);action('settings',{...a,start:1,count:1});for(const p of all)action('ready',{...p,ready:true});r=action('start',a).room;assert.equal(r.game.interval,9000);assert.equal(r.game.goal,10);assert.equal(action('state',all[3]).room.phase,'playing');assert.ok(!JSON.stringify(r).includes(a.token));const g=rooms.get(a.code).game;g.starts=Date.now()-1;g.next=Date.now()-1;tick();const id=g.orders[0].id;assert.throws(()=>action('work',{...all[0],id}),/estado/);const byrole=k=>all.find((_,i)=>r.players[i].role===k);const internal=rooms.get(a.code),order=g.orders[0];order.arrives=Date.now()-1;order.method='cash';order.tender=20000;const cashier=byrole('cashier');assert.throws(()=>action('service',{...cashier,kind:'checkout',id,change:999}),/cambio/);action('service',{...cashier,kind:'checkout',id,change:order.tender-order.price});assert.throws(()=>action('work',{...byrole('cook'),id}),/físicamente/);prepare(a.code,byrole('cook'),id);const waiter=byrole('waiter'),wp=internal.players.find(p=>p.token===waiter.token),service=require('../service.js');Object.assign(wp.pos,service.cfg.pickup);action('service',{...waiter,kind:'pickup',id});assert.throws(()=>action('service',{...waiter,kind:'deliver'}),/mesa/);const table=service.cfg.tables.find(t=>t.id===order.table);Object.assign(wp.pos,{x:table.serviceX,z:table.serviceZ});action('service',{...waiter,kind:'deliver'});service.tick(internal,Date.now()+5000);action('service',{...waiter,kind:'clean',table:table.id});assert.equal(g.cleaned,1);assert.equal(g.served,1);g.ends=Date.now()-1;tick();assert.equal(action('state',a).room.phase,'finished');assert.equal(action('reset',a).room.phase,'lobby');rooms.clear();});
-test('solo fills all five positions with four bots',()=>{const a=create('solo');action('select',{...a,role:'marketing',character:'trixie'});action('ready',{...a,ready:true});const r=action('start',a).room;assert.equal(r.players.length,5);assert.equal(r.players.filter(p=>p.bot).length,4);assert.equal(r.players.filter(p=>p.role==='cook').length,2);assert.equal(new Set(r.players.map(p=>p.character)).size,5);assert.equal(r.game.interval,9000);assert.equal(r.game.goal,10);rooms.clear();});
-test('two cooks plus missing role filled by bots without exceeding capacity',()=>{const a=create();const b=join(a,'B');action('select',{...b,role:'cook'});action('ready',{...a,ready:true});action('ready',{...b,ready:true});const r=action('start',a).room;assert.equal(r.players.length,5);assert.equal(r.game.interval,9000);rooms.clear();});
+test('seven players, repeated avatars, role limits, host start, higher pressure and game workflow',()=>{const a=create();const all=[a,...['B','C','D','E','F','G'].map(n=>join(a,n))];let r=action('state',a).room;assert.equal(r.players.length,7);assert.equal(r.players.filter(p=>p.role==='cook').length,2);assert.throws(()=>join(a,'H'),/llena/);assert.throws(()=>action('select',{...all[0],role:'waiter'}),/completo/);for(const p of all)action('select',{...p,character:'luna'});assert.equal(new Set(action('state',a).room.players.map(p=>p.character)).size,1);assert.throws(()=>action('start',all[1]),/anfitriona/);assert.throws(()=>action('start',a),/listas/);action('settings',{...a,start:1,count:1});for(const p of all)action('ready',{...p,ready:true});r=action('start',a).room;assert.equal(r.game.interval,9000);assert.equal(r.game.goal,10);assert.equal(action('state',all[3]).room.phase,'playing');assert.ok(!JSON.stringify(r).includes(a.token));const g=rooms.get(a.code).game;g.starts=Date.now()-1;g.next=Date.now()-1;tick();const id=g.orders[0].id;assert.throws(()=>action('work',{...all[0],id}),/estado/);const byrole=k=>all.find((_,i)=>r.players[i].role===k);const internal=rooms.get(a.code),order=g.orders[0];order.arrives=Date.now()-1;order.method='cash';order.tender=50000;const cashier=byrole('cashier');assert.throws(()=>action('service',{...cashier,kind:'checkout',id,change:999}),/cambio/);action('service',{...cashier,kind:'checkout',id,change:order.tender-order.price});assert.throws(()=>action('work',{...byrole('cook'),id}),/físicamente/);prepare(a.code,byrole('cook'),id);const waiter=byrole('waiter'),wp=internal.players.find(p=>p.token===waiter.token),service=require('../service.js');Object.assign(wp.pos,service.cfg.pickup);action('service',{...waiter,kind:'pickup',id});assert.throws(()=>action('service',{...waiter,kind:'deliver'}),/mesa/);const table=service.cfg.tables.find(t=>t.id===order.table);Object.assign(wp.pos,{x:table.serviceX,z:table.serviceZ});action('service',{...waiter,kind:'deliver'});service.tick(internal,Date.now()+5000);action('service',{...waiter,kind:'clean',table:table.id});assert.equal(g.cleaned,1);assert.equal(g.served,1);g.ends=Date.now()-1;tick();assert.equal(action('state',a).room.phase,'finished');assert.equal(action('reset',a).room.phase,'lobby');rooms.clear();});
+test('solo fills seven positions with six bots',()=>{const a=create('solo');action('select',{...a,role:'marketing',character:'trixie'});action('ready',{...a,ready:true});const r=action('start',a).room;assert.equal(r.players.length,7);assert.equal(r.players.filter(p=>p.bot).length,6);assert.equal(r.players.filter(p=>p.role==='cook').length,2);assert.equal(r.game.interval,9000);assert.equal(r.game.goal,10);rooms.clear();});
+test('two cooks plus missing role filled by bots without exceeding capacity',()=>{const a=create();const b=join(a,'B');action('select',{...b,role:'cook'});action('ready',{...a,ready:true});action('ready',{...b,ready:true});const r=action('start',a).room;assert.equal(r.players.length,7);assert.equal(r.game.interval,9000);rooms.clear();});
 
 test('V0.6: sincronización de apertura, posiciones iniciales, movimiento y límites',()=>{
  const a=create();action('ready',{...a,ready:true});let r=action('start',a).room;
@@ -75,10 +75,10 @@ test('V0.9: marketing proximity, timed dance, viral reward and no repeated beat'
  const m=require('../marketing.js'),a=create('solo');action('select',{...a,role:'marketing'});action('ready',{...a,ready:true});action('start',a);
  const r=rooms.get(a.code),g=r.game,p=r.players.find(x=>x.token===a.token);g.starts=Date.now()-1;const n=Date.now();
  p.pos.x=0;p.pos.z=0;assert.throws(()=>m.interact(r,p,{kind:'dance'},n),/Acércate/);
- Object.assign(p.pos,m.cfg.studio);m.interact(r,p,{kind:'dance'},n);const c=g.marketing.challenge;
+ Object.assign(p.pos,m.cfg.studio);m.interact(r,p,{kind:'dance'},n);const c=g.marketing.sessions[p.id].challenge;
  m.interact(r,p,{kind:'beat',index:0,key:c.keys[0]},n);assert.equal(c.index,0);
  for(let i=0;i<c.keys.length;i++){m.interact(r,p,{kind:'beat',index:i,key:c.keys[i]},c.start+i*c.beat);if(i===0)m.interact(r,p,{kind:'beat',index:0,key:c.keys[0]},c.start);}
- assert.equal(g.marketing.challenge,null);assert.equal(g.marketing.viral,1);assert.ok(g.marketing.views>0&&g.bonusQueue>0);rooms.clear();
+ assert.equal(g.marketing.sessions[p.id].challenge,null);assert.equal(g.marketing.viral,1);assert.ok(g.marketing.views>0&&g.bonusQueue>0);rooms.clear();
 });
 test('V0.9: round six breakdown and physical repair',()=>{
  const m=require('../marketing.js'),a=create();action('settings',{...a,start:6,count:1});action('ready',{...a,ready:true});action('start',a);
@@ -173,11 +173,11 @@ test('V1.0: state revisions monotonic across reads and actions',()=>{
  assert.ok(x.revision<y.revision&&y.revision<z.revision);rooms.clear();
 });
 
-test('V1.0.1: solo always fills the five roles/characters regardless of chosen role',()=>{
+test('V1.0.1: solo always fills seven positions regardless of chosen role',()=>{
  for(const role of ['cook','waiter','cashier','marketing']){
   const a=create('solo');action('select',{...a,role});action('ready',{...a,ready:true});const r=action('start',a).room;
-  assert.equal(r.players.length,5);assert.equal(r.players.filter(p=>p.bot).length,4);assert.equal(r.players.filter(p=>p.role==='cook').length,2);
-  assert.equal(r.players.filter(p=>p.role==='waiter').length,1);assert.equal(r.players.filter(p=>p.role==='cashier').length,1);assert.equal(r.players.filter(p=>p.role==='marketing').length,1);assert.equal(new Set(r.players.map(p=>p.character)).size,5);assert.equal(r.players.find(p=>p.id===r.you).role,role);rooms.clear();
+  assert.equal(r.players.length,7);assert.equal(r.players.filter(p=>p.bot).length,6);assert.equal(r.players.filter(p=>p.role==='cook').length,2);
+  assert.equal(r.players.filter(p=>p.role==='waiter').length,2);assert.equal(r.players.filter(p=>p.role==='cashier').length,1);assert.equal(r.players.filter(p=>p.role==='marketing').length,2);assert.equal(r.players.find(p=>p.id===r.you).role,role);rooms.clear();
  }
 });
 test('V1.0.1: first person camera controls preserve directions and diagonal magnitude',()=>{
@@ -189,4 +189,28 @@ test('V1.0.1: first person camera controls preserve directions and diagonal magn
  }
  assert.ok(C.relative(1,0,Math.PI).x>.99);assert.ok(C.relative(0,-1,Math.PI).z<-.99);
  assert.ok(C.look(Math.PI,0,100,0).yaw<Math.PI);assert.equal(C.look(0,0,0,99999).pitch,-1.15);
+});
+
+test('V1.1: bot management, manual team, repeated characters and authorization',()=>{
+ const a=create(),b=join(a,'B');assert.throws(()=>action('bots',{...b,kind:'add',role:'cook',character:'luna'}),/anfitriona/);
+ action('bots',{...a,kind:'add',role:'cashier',character:'luna'});let r=action('state',a).room;const bot=r.players.find(p=>p.bot);assert.equal(bot.character,'luna');
+ action('bots',{...a,kind:'edit',id:bot.id,role:'marketing',character:'luna'});r=action('state',a).room;assert.equal(r.players.find(p=>p.id===bot.id).role,'marketing');
+ action('bots',{...a,kind:'remove',id:bot.id});assert.equal(action('state',a).room.autoBots,false);
+ action('bots',{...a,kind:'add',role:'cashier',character:'luna'});action('ready',{...a,ready:true});action('ready',{...b,ready:true});
+ r=action('start',a).room;assert.equal(r.players.length,3);assert.equal(r.game.tables.length,10);rooms.clear();
+});
+test('V1.1: two marketing players have separate challenges and cooldowns',()=>{
+ const a=create(),b=join(a,'B'),m=require('../marketing.js');action('select',{...a,role:'marketing'});action('select',{...b,role:'marketing'});action('ready',{...a,ready:true});action('ready',{...b,ready:true});action('start',a);
+ const r=rooms.get(a.code),g=r.game,p=r.players.find(x=>x.token===a.token),q=r.players.find(x=>x.token===b.token),now=Date.now();g.starts=now-1;
+ Object.assign(p.pos,m.cfg.studio);Object.assign(q.pos,m.cfg.studio);m.interact(r,p,{kind:'dance'},now);m.interact(r,q,{kind:'live'},now);
+ assert.equal(g.marketing.sessions[p.id].challenge.keys.length,8);assert.equal(g.marketing.sessions[q.id].challenge.keys.length,12);
+ m.interact(r,p,{kind:'cancel'},now);assert.equal(g.marketing.sessions[p.id].challenge,null);assert.ok(g.marketing.sessions[q.id].challenge);
+ m.tick(r,now+20000,()=>{});assert.equal(g.marketing.sessions[q.id].challenge,null);rooms.clear();
+});
+test('V1.1: ten tables, seven safe spawns, cashier behind counter and alcohol-free drinks',()=>{
+ const layout=require('../public/shop-layout.json'),svc=require('../service.js'),k=require('../kitchen.js'),{blocked}=require('../public/motion.js');
+ assert.equal(svc.cfg.tables.length,10);assert.equal(new Set(svc.cfg.tables.map(t=>t.id)).size,10);assert.ok(svc.cfg.cashier.z<.3);
+ for(const arr of Object.values(layout.spawns))for(const [x,z] of arr)assert.ok(!blocked(layout,x,z));
+ for(const t of svc.cfg.tables)assert.ok(!blocked(layout,t.serviceX,t.serviceZ));assert.ok(k.config.drinks.includes('Sin alcohol'));
+ const a=create();action('ready',{...a,ready:true});action('start',a);const r=rooms.get(a.code);r.game.starts=Date.now()-1;r.game.orders.push({id:333,state:'cook',size:'Pequeño',flavor:'Mango Explosivo',drink:'Sin alcohol',toppings:[],deadline:Date.now()+90000});prepare(a.code,a,333);assert.equal(r.game.orders[0].cup.drink,'Sin alcohol');rooms.clear();
 });
