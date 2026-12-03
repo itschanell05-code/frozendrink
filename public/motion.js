@@ -8,7 +8,7 @@
  function advance(p,input,dt,layout){
   dt=clamp(Number(dt)||0,0,.25);let dx=clamp(Number(input?.x)||0,-1,1),dz=clamp(Number(input?.z)||0,-1,1);const len=Math.hypot(dx,dz);
   if(len>1){dx/=len;dz/=len;}
-  const run=Boolean(input?.run),speed=run?4.6:3.1,tx=dx*speed,tz=dz*speed;
+  const run=Boolean(input?.run),speed=(run?4.6:3.1)*clamp(Number(p.speedFactor)||1,1,1.2),tx=dx*speed,tz=dz*speed;
   let vx=Number(p.vx)||0,vz=Number(p.vz)||0;
   // Acceleration and braking are frame-rate independent; diagonal speed is normalized.
   const blend=1-Math.exp(-dt*(len>.001?17:26));
