@@ -9,7 +9,7 @@ export function createEffects(host){
  function hiss(d=.12,vol=.12,f=1100){if(!enabled||!ctx||ctx.state!=='running')return;const t=ctx.currentTime,b=ctx.createBufferSource(),g=ctx.createGain(),filter=ctx.createBiquadFilter();b.buffer=noise;filter.type='bandpass';filter.frequency.value=f;filter.Q.value=.65;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);b.connect(filter);filter.connect(g);g.connect(master);b.start(t);b.stop(t+d);}
  function chime(){tone(740,.13,.23);tone(990,.2,.18,.09);}
  function update(room,avatar,now,active){
-  if(!active){last=null;return;}const g=room.game,p=room.players.find(p=>p.id===room.you),m=g.marketing,c=m?.challenge;
+  if(!active){last=null;return;}const g=room.game,p=room.players.find(p=>p.id===room.you),m=g.marketing,c=m?.sessions?.[room.you]?.challenge;
   const a={cash:g.cash,served:g.served,lost:g.lost,waste:g.waste,event:g.event?.serial,broken:g.broken?.filter(Boolean).length,task:p?.prep?.task?.kind,last:m?.last?.at,cleaned:g.cleaned};
   if(last){if(a.cash>last.cash)chime();if(a.served>last.served){tone(523,.16,.2);tone(659,.16,.2,.08);tone(784,.2,.2,.16);}if(a.lost>last.lost)tone(185,.24,.15,0,'triangle',115);if(a.waste>last.waste)hiss(.25,.25,1600);if(a.broken>last.broken){hiss(.28,.24,2400);tone(90,.23,.13,0,'square',45);}if(a.cleaned>last.cleaned)hiss(.22,.1,2000);if(a.task&&a.task!==last.task){hiss(a.task==='pour'?.6:.22,.14,1000);tone(120,.24,.08,0,'triangle',150);}if(a.last!==last.last&&m?.last?.viral){for(let i=0;i<4;i++)tone([440,554,659,880][i],.22,.18,i*.09);}}
   last=a;
