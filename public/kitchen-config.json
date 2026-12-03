@@ -1,0 +1,159 @@
+{
+  "sizes": [
+    "Pequeño",
+    "Mediano",
+    "Grande"
+  ],
+  "flavors": [
+    "Mango Explosivo",
+    "Strawberry Deluxe",
+    "Blue Frozen",
+    "Green Poison",
+    "Purple Fantasy",
+    "Tropical Kiss",
+    "Pink Chanel",
+    "Coco Paradise"
+  ],
+  "drinks": [
+    "Smirnoff",
+    "Whisky",
+    "Curaçao azul",
+    "Tequila",
+    "Absolut",
+    "Bacardí",
+    "Gin",
+    "Malibu"
+  ],
+  "toppings": [
+    "Gomitas",
+    "Cerezas",
+    "Cintas ácidas",
+    "Chamoy y Tajín",
+    "Perlas explosivas"
+  ],
+  "colors": [
+    "#ffac26",
+    "#f74478",
+    "#41a7ed",
+    "#78d947",
+    "#9d65c8",
+    "#ffd34a",
+    "#ff7296",
+    "#f2e4cc"
+  ],
+  "capacity": 6,
+  "stations": [
+    {
+      "id": "cups",
+      "kind": "cups",
+      "label": "Dispensador de vasos",
+      "x": 2.1,
+      "z": -5.23,
+      "reach": 1
+    },
+    {
+      "id": "machine0",
+      "kind": "machine",
+      "index": 0,
+      "label": "Mango Explosivo",
+      "x": -7.72,
+      "z": -5.3,
+      "reach": 1
+    },
+    {
+      "id": "machine1",
+      "kind": "machine",
+      "index": 1,
+      "label": "Strawberry Deluxe",
+      "x": -6.789999999999999,
+      "z": -5.3,
+      "reach": 1
+    },
+    {
+      "id": "machine2",
+      "kind": "machine",
+      "index": 2,
+      "label": "Blue Frozen",
+      "x": -5.4799999999999995,
+      "z": -5.3,
+      "reach": 1
+    },
+    {
+      "id": "machine3",
+      "kind": "machine",
+      "index": 3,
+      "label": "Green Poison",
+      "x": -4.17,
+      "z": -5.3,
+      "reach": 1
+    },
+    {
+      "id": "machine4",
+      "kind": "machine",
+      "index": 4,
+      "label": "Purple Fantasy",
+      "x": -2.8599999999999994,
+      "z": -5.3,
+      "reach": 1
+    },
+    {
+      "id": "machine5",
+      "kind": "machine",
+      "index": 5,
+      "label": "Tropical Kiss",
+      "x": -1.549999999999999,
+      "z": -5.3,
+      "reach": 1
+    },
+    {
+      "id": "machine6",
+      "kind": "machine",
+      "index": 6,
+      "label": "Pink Chanel",
+      "x": -0.23999999999999932,
+      "z": -5.3,
+      "reach": 1
+    },
+    {
+      "id": "machine7",
+      "kind": "machine",
+      "index": 7,
+      "label": "Coco Paradise",
+      "x": 1.0700000000000003,
+      "z": -5.3,
+      "reach": 1
+    },
+    {
+      "id": "drinks",
+      "kind": "drinks",
+      "label": "Botellas",
+      "x": -2.45,
+      "z": -3.84,
+      "reach": 1
+    },
+    {
+      "id": "toppings",
+      "kind": "toppings",
+      "label": "Toppings",
+      "x": 0.15,
+      "z": -3.84,
+      "reach": 1
+    },
+    {
+      "id": "handoff",
+      "kind": "handoff",
+      "label": "Entrega de cocina",
+      "x": 1.78,
+      "z": -3.84,
+      "reach": 1
+    },
+    {
+      "id": "trash",
+      "kind": "trash",
+      "label": "Desechar preparación",
+      "x": 3.55,
+      "z": -3.65,
+      "reach": 1
+    }
+  ]
+}
