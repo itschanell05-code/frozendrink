@@ -26,3 +26,10 @@ Lobby y menú con transiciones; salas privadas de 1–5 participantes; selecció
 - Movimiento local predictivo con integrador compartido por servidor y cliente, aceleración y frenado, diagonales normalizadas, colisiones y corrección gradual de posición.
 - Animación procedural de marcha y carrera con mezcla gradual de poses, flexión de rodillas, movimiento de brazos y caderas. No es captura de movimiento ni rig profesional.
 - Se conservan las comandas por rol y las acciones existentes; aún no se requiere proximidad física a la estación. Pendiente prueba visual WebGL y latencia real en Render.
+
+## V0.7 — Cocina interactiva
+- Reserva una comanda, camina al dispensador, elige tamaño, sirve en la máquina del sabor, elige bebida, agrega toppings y entrega el vaso en cocina. El servidor valida la cercanía, receta y propiedad del pedido; los vasos incorrectos se desechan en la papelera.
+- Círculo verde: próxima estación recomendada. Círculo amarillo: estación cercana. E/F interactuar, 1–8 seleccionar, Q desechar junto a papelera. También se pueden pulsar opciones del HUD.
+- Las máquinas almacenan seis porciones y se recargan en la propia estación. Servir dos veces desborda el vaso; salir del alcance interrumpe la preparación. Los bots de cocina reservan y completan pedidos con un tiempo simulado.
+- Se ajustó el balance inicial a pedidos cada 13/9 segundos con una/dos cocineras y metas de 6/10 entregas. Una ronda de tres minutos. Cajera y mesera conservan sus acciones anteriores.
+- Sigue pendiente probar la escena en WebGL real, física avanzada, clientela autónoma y ocho pistas musicales. Música provisional al 50%.
