@@ -1,11 +1,11 @@
 import * as T from 'three';
-import {buildShop} from './shop.js?v=090';
-import {createKitchen} from './kitchen3d.js?v=090';
-import {createService} from './service3d.js?v=080';
+import {buildShop} from './shop.js?v=010';
+import {createKitchen} from './kitchen3d.js?v=010';
+import {createService} from './service3d.js?v=010';
 import {createMarketing} from './marketing3d.js?v=090';
 import {createEffects} from './effects.js?v=090';
 import {makeCharacter} from './avatar-fallback.js?v=090';
-import './motion.js?v=061';
+import './motion.js?v=010';
 const {advance,blocked}=globalThis.FrozenMotion;
 const models={luna:'sophia',monie:'mia',tifa:'priya',trixie:'emma',guest:'olivia'};
 const roleNames={cook:'Cocinera',waiter:'Mesera',cashier:'Cajera',marketing:'Marketing'};
@@ -79,13 +79,13 @@ export async function createGame(host,initial,onAction){
  function update(){
   if(dead)return;frame=requestAnimationFrame(update);const n=performance.now(),dt=Math.min(.05,(n-last)/1000);last=n;if(document.hidden)return;
   const now=Date.now()+offset,g=room.game,t=now/1000,elapsed=Math.max(0,(now-g.introAt)/1000),active=room.phase==='playing'&&now>=g.starts;
-  shop.update(t,smooth((elapsed-3)/2),active,g.stock,g.broken);if(g.theme){scene.background.lerp(tint,.015);scene.fog.color.copy(scene.background);fill.color.lerp(tint,.02);sun.color.lerp(sunTint,.025);}updateBoard(now);
+  shop.update(t,smooth((elapsed-3)/2),active,g.stock,g.broken,g.upgrades);if(g.theme){scene.background.lerp(tint,.015);scene.fog.color.copy(scene.background);fill.color.lerp(tint,.02);sun.color.lerp(sunTint,.025);}updateBoard(now);
   for(const a of avatars.values()){
    const p=a.p.pos;if(!p)continue;const self=a.p.id===room.you,blend=1-Math.exp(-dt*(self?16:12));let pose=p;
    if(self&&active){
     const input=motion(),pred=a.pred;if(!Number.isFinite(pred.x)||Math.hypot(pred.x-p.x,pred.z-p.z)>2.8)Object.assign(pred,p);
     // Predict on the very first rendered frame after a key event, never wait for a network request.
-    advance(pred,input,dt,layout);
+    pred.speedFactor=g.upgrades?.speed||1;advance(pred,input,dt,layout);
     // Correct gradually against the server snapshot, with a short bounded extrapolation.
     const lag=Math.min(.17,.055+(n-a.received)/1000),serverX=p.x+(p.vx||0)*lag,serverZ=p.z+(p.vz||0)*lag;
     const sx=blocked(layout,serverX,p.z)?p.x:serverX,sz=blocked(layout,sx,serverZ)?p.z:serverZ;
