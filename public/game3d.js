@@ -75,6 +75,7 @@ export async function createGame(host,initial,onAction){
  const touch=document.createElement('div');touch.className='fd-touch';for(const [key,label] of [['KeyW','↑'],['KeyA','←'],['KeyS','↓'],['KeyD','→'],['KeyE','E']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',key==='KeyE'?'Interactuar':label);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(key==='KeyE'){if(!marketing.use('E')&&!kitchen.use('E')&&!service.use('E'))onAction();}else if(marketing.locked()){marketing.use(({KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right'})[key]);}else keys.add(key);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(key);touch.append(b);}host.append(touch);
  function resize(){width=host.clientWidth;height=host.clientHeight;if(width&&height){renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();}}const ro=new ResizeObserver(resize);ro.observe(host);resize();
  const meter=document.createElement('button');meter.type='button';meter.className='fd-performance';meter.title='Cambiar calidad gráfica';host.append(meter);const tiers=[{name:'Ligera',ratio:.65,shadow:0},{name:'Equilibrada',ratio:.9,shadow:15},{name:'Alta',ratio:1.2,shadow:7}];let automatic=true;function applyQuality(q){quality=q;const tier=tiers[q];renderer.setPixelRatio(Math.min(devicePixelRatio||1,tier.ratio));renderer.shadowMap.enabled=!!tier.shadow;renderer.shadowMap.needsUpdate=true;resize();}meter.onclick=()=>{if(automatic){automatic=false;applyQuality((quality+2)%3);}else if(quality>0)applyQuality(quality-1);else{automatic=true;applyQuality(2);}qualityAt=performance.now();};applyQuality(2);
+ let contextLost=false;const recovery=document.createElement('div');recovery.className='fd-loading';recovery.hidden=true;recovery.textContent='Recuperando el motor gráfico…';host.append(recovery);const lost=e=>{e.preventDefault();contextLost=true;recovery.hidden=false;};const restored=()=>{contextLost=false;recovery.hidden=true;applyQuality(0);qualityAt=performance.now();};renderer.domElement.addEventListener('webglcontextlost',lost);renderer.domElement.addEventListener('webglcontextrestored',restored);
  const camshots=[
   {p:v(13,7,18),a:v(3,1.8,5),to:v(7,4.6,12),at:v(4,1.7,7)},
   {p:v(7,4.6,12),a:v(4,1.7,7),to:v(10,9,1),at:v(-3,1.1,-5)},
@@ -88,8 +89,8 @@ export async function createGame(host,initial,onAction){
   overlay.classList.add('visible');overlay.querySelector('strong').textContent=title;overlay.querySelector('small').textContent=subtitle;
  }
  function update(){
-  if(dead)return;frame=requestAnimationFrame(update);const n=performance.now(),raw=n-last,dt=Math.min(.10,Math.max(0,raw/1000));last=n;if(document.hidden)return;
-  if(raw<250){frameMean=frameMean*.95+raw*.05;}if(automatic&&n-qualityAt>5000){if(frameMean>24&&quality>0){applyQuality(quality-1);qualityAt=n;}else if(frameMean<17.4&&quality<2&&n-qualityAt>15000){applyQuality(quality+1);qualityAt=n;}}
+  if(dead)return;frame=requestAnimationFrame(update);const n=performance.now(),raw=n-last,dt=Math.min(.10,Math.max(0,raw/1000));last=n;if(document.hidden||contextLost)return;
+  if(raw<1000){frameMean=frameMean*.95+raw*.05;}if(automatic&&n-qualityAt>5000){if(frameMean>24&&quality>0){applyQuality(quality-1);qualityAt=n;}else if(frameMean<17.4&&quality<2&&n-qualityAt>15000){applyQuality(quality+1);qualityAt=n;}}
   offset+=(targetOffset-offset)*Math.min(1,dt*3);
   const now=Date.now()+offset,g=room.game,t=now/1000,elapsed=Math.max(0,(now-g.introAt)/1000),active=room.phase==='playing'&&now>=g.starts;
   shop.update(t,smooth((elapsed-3)/2),active,g.stock,g.broken,g.upgrades);if(g.theme){scene.background.lerp(tint,.015);scene.fog.color.copy(scene.background);fill.color.lerp(tint,.02);sun.color.lerp(sunTint,.025);}if(n-lastBoard>125){lastBoard=n;updateBoard(now);}
@@ -112,7 +113,7 @@ export async function createGame(host,initial,onAction){
      if(!blocked(layout,pred.x,pred.z+dz)){pred.z+=dz;c.z-=dz;}else c.z=0;
     }
     pose=pred;
-    a.root.position.x=T.MathUtils.lerp(a.root.position.x,pred.x,Math.min(1,dt*28));a.root.position.z=T.MathUtils.lerp(a.root.position.z,pred.z,Math.min(1,dt*28));
+    a.root.position.x=pred.x;a.root.position.z=pred.z;
    }else{
     if(self)Object.assign(a.pred,p);
     pose=self?p:(snapshots.sample(a.buffer,now-(stats?.delay||140),120)||p);
@@ -138,6 +139,6 @@ export async function createGame(host,initial,onAction){
   if(tiers[quality].shadow&&++shadowCounter%tiers[quality].shadow===0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);if(n-lastStats>1000){lastStats=n;const q=window.FrozenNet?.stats();meter.textContent=Math.round(1000/Math.max(1,frameMean))+' FPS · '+(q?.mode==='ws'?q.rtt+' ms':'HTTP')+' · '+tiers[quality].name+(automatic?' AUTO':'');meter.classList.toggle('fd-net-slow',n-lastSnapshot>800);meter.title=(n-lastSnapshot>800?'Reconectando: la imagen continúa localmente. ':'')+'Clic para cambiar calidad. Jitter: '+(q?.jitter||0)+' ms';}
  }
  update();
- return {update:reconcile,pushPoses,motion,destroy(){if(dead)return;dead=true;cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);kitchen.destroy();service.destroy();marketing.destroy();effects.destroy();dispose(scene);renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();meter.remove();overlay.remove();nameLayer.remove();touch.remove();}};
+ return {update:reconcile,pushPoses,motion,destroy(){if(dead)return;dead=true;cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);kitchen.destroy();service.destroy();marketing.destroy();effects.destroy();dispose(scene);renderer.domElement.removeEventListener('webglcontextlost',lost);renderer.domElement.removeEventListener('webglcontextrestored',restored);recovery.remove();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();meter.remove();overlay.remove();nameLayer.remove();touch.remove();}};
 }
 function dispose(root){const gs=new Set(),ms=new Set(),ts=new Set();root.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){ms.add(m);for(const val of Object.values(m))if(val?.isTexture)ts.add(val);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
