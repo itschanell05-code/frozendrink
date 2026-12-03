@@ -31,7 +31,8 @@ export async function mountStore(host,initial,{motion,onInteract}){
  const cool=new T.DirectionalLight(0xd8e9ff,1.15);cool.position.set(9,8,-7);scene.add(cool);
  const store=buildStore(scene,L),camera=new T.PerspectiveCamera(39,1,.1,100),look=new T.Vector3(),camGoal=new T.Vector3(),lookGoal=new T.Vector3();
  let room=initial,offset=(initial.serverNow||Date.now())-Date.now(),dead=false,raf=0,inflight=false,lastSend=0,lastFrame=performance.now(),elapsed=0,frameCount=0,frameTime=0,quality=renderer.getPixelRatio(),lastMini=0,lastPrompt='',lastIntro=-1,clockAt=performance.now(),lastSnapshot=0,wasIntro=true,near=false;
- const actors=new Map(),customers=new Map(),keys=new Set(),touchKeys=new Set();
+ const actors=new Map(),customers=new Map(),customerPool=[],keys=new Set(),touchKeys=new Set();
+ camera.position.set(12,16,19);look.set(0,0,0);
  const updateActors=r=>{for(const p of r.players){if(!actors.has(p.id)){const a=actor(scene,p,p.id===r.you);actors.set(p.id,a);a.wrap.position.set(a.tx,0,a.tz);}else actors.get(p.id).p=p;}for(const [id,a] of actors)if(!r.players.some(p=>p.id===id)){scene.remove(a.wrap);dispose(a.wrap);actors.delete(id);}};
  updateActors(room);
  const resize=()=>{const w=canvasHost.clientWidth,h=canvasHost.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
