@@ -145,3 +145,30 @@ test('V0.11: gestures are validated, synchronized and reset between rounds',()=>
  action('emote',{...a,kind:'wave'});const room=action('state',b).room,p=room.players.find(p=>p.id===room.host);assert.equal(p.emote.kind,'wave');assert.equal(p.emote.until-p.emote.at,2800);assert.throws(()=>action('emote',{...a,kind:'cheer'}),/Espera/);
  r.game.ends=Date.now()-1;tick();action('nextRound',a);tick();assert.equal(r.players[0].emote,null);rooms.clear();
 });
+
+test('V1.0: input sequencing rejects stale packets and previous rounds',()=>{
+ const {applyMotion}=require('../server'),a=create();action('ready',{...a,ready:true});action('start',a);const r=rooms.get(a.code),p=r.players[0],t=Date.now();r.game.starts=t-1;
+ assert.equal(applyMotion(r,p,{x:1,z:0,run:false,seq:10,roundKey:r.game.introAt},t),true);
+ assert.equal(applyMotion(r,p,{x:-1,z:0,seq:9,roundKey:r.game.introAt},t+20),false);assert.equal(p.input.x,1);
+ assert.equal(applyMotion(r,p,{x:-1,z:0,seq:11,roundKey:r.game.introAt-1},t+20),false);
+ assert.equal(applyMotion(r,p,{x:0,z:0,seq:11,roundKey:r.game.introAt},t+20),true);assert.equal(p.input.x,0);
+ rooms.clear();
+});
+test('V1.0: snapshot buffer smooths uneven arrival and rejects old snapshots',()=>{
+ const S=require('../public/snapshots.js'),b=[];
+ const p=(x,yaw=0)=>({x,z:0,yaw,vx:2,vz:0,speed:2,moving:true});
+ assert.equal(S.push(b,1000,p(0,3.1)),true);assert.equal(S.push(b,1100,p(.2,-3.1)),true);assert.equal(S.push(b,1050,p(99)),false);
+ assert.ok(Math.abs(S.sample(b,1050).x-.1)<.0001);assert.ok(Math.abs(Math.abs(S.sample(b,1050).yaw)-Math.PI)<.001);
+ const last=S.sample(b,2000);assert.ok(Math.abs(last.x-.44)<.001);assert.equal(last.moving,false);
+ for(let i=0;i<100;i++)S.push(b,1200+i*50,p(i));assert.ok(b.length<=32);
+});
+test('V1.0: prediction replays recent input without mutating authoritative pose',()=>{
+ const S=require('../public/snapshots.js'),{advance}=require('../public/motion.js'),layout=require('../public/shop-layout.json');
+ const base={x:0,z:0,yaw:0,vx:0,vz:0};const out=S.predict(base,1000,1200,[{time:1000,input:{x:1,z:0}}],advance,layout);
+ assert.equal(base.x,0);assert.ok(out.x>0&&out.x<.7);
+ const after=S.predict(base,1000,9000,[{time:1000,input:{x:1,z:0}}],advance,layout);assert.ok(after.x<1.25);
+});
+test('V1.0: state revisions monotonic across reads and actions',()=>{
+ const a=create(),x=action('state',a).room,y=action('ready',{...a,ready:true}).room,z=action('state',a).room;
+ assert.ok(x.revision<y.revision&&y.revision<z.revision);rooms.clear();
+});
