@@ -4,7 +4,7 @@ const fail=message=>{throw Object.assign(Error(message),{status:400});};
 const near=(p,x,z,r=1.4)=>p.pos&&Math.hypot(p.pos.x-x,p.pos.z-z)<=r+.28;
 const station=(p,s)=>near(p,s.x,s.z,s.reach);
 function init(g){g.tables=cfg.tables.map(s=>({id:s.id,state:'free',orderId:null,until:0}));g.customers=[];g.cash=0;g.cleaned=0;}
-function newCustomer(g,o,now){const price=({Pequeño:10000,Mediano:14000,Grande:18000}[o.size]||14000)+o.toppings.length*1000;const method=Math.random()<.55?'cash':'card';const tender=method==='cash'?[20000,30000,50000].find(x=>x>=price):price;Object.assign(o,{price,method,tender,arrives:now+2400});g.customers.push({id:o.id,state:'arriving',at:now,table:null});}
+function newCustomer(g,o,now){const original=({Pequeño:10000,Mediano:14000,Grande:18000}[o.size]||14000)+o.toppings.length*1000;const price=g.marketing?.promoUntil>now?Math.round(original*.9):original;const method=Math.random()<.55?'cash':'card';const tender=method==='cash'?[20000,30000,50000].find(x=>x>=price):price;Object.assign(o,{price,method,tender,arrives:now+2400});g.customers.push({id:o.id,state:'arriving',at:now,table:null});}
 function customer(g,o){return g.customers.find(c=>c.id===o.id);}
 function checkout(g,p,o,change,now,bot=false){
  if(!bot&&!station(p,cfg.cashier))fail('Acércate a la caja.');
@@ -25,7 +25,7 @@ function deliver(g,p,now,bot=false){
  if(!bot&&!near(p,s.serviceX,s.serviceZ,1.35))fail('Lleva el granizado a la mesa '+o.table+'.');
  const c=customer(g,o);if(c){c.state='drinking';c.at=now;}
  const table=g.tables.find(t=>t.id===o.table);if(table){table.state='drinking';table.until=now+4500;}
- g.orders=g.orders.filter(x=>x!==o);p.delivery=null;g.served++;g.score+=100;
+ g.orders=g.orders.filter(x=>x!==o);p.delivery=null;g.served++;g.score+=g.bonusUntil>now?150:100;
 }
 function clean(g,p,id,bot=false){const t=g.tables.find(x=>x.id===Number(id)),s=cfg.tables.find(x=>x.id===Number(id));if(!t||!s||t.state!=='dirty')fail('Esta mesa no necesita limpieza.');if(!bot&&!near(p,s.serviceX,s.serviceZ,1.35))fail('Acércate a la mesa '+id+'.');t.state='free';t.orderId=null;t.until=0;g.cleaned++;g.score+=10;}
 function expire(g,o,now){const c=customer(g,o);if(c){c.state='leaving';c.at=now;}const t=g.tables.find(t=>t.orderId===o.id);if(t){t.state='dirty';t.until=0;} }
