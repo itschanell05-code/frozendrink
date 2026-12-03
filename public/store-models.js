@@ -66,7 +66,7 @@ export function buildStore(scene,L){
  staticWorld.traverse(o=>{if(!o.isMesh||o.material.transparent||Array.isArray(o.material))return;let g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(!g.index){}else{let q=g.toNonIndexed();g.dispose();g=q;}if(!bins.has(o.material))bins.set(o.material,[]);bins.get(o.material).push(g);remove.push(o);});
  for(const o of remove)o.removeFromParent();
  for(const [m,gs] of bins){const g=mergeGeometries(gs,false);if(g)mesh(staticWorld,g,m);for(const q of gs)q.dispose();}
- return {front,moving,doors,open(t){for(const {g,s} of doors)g.position.x=5.35+s*(.87+Math.max(0,Math.min(1,t))*1.55);},dispose(){palette.clear();geo.clear();}};
+ return {front,moving,doors,open(t){for(const {g,s} of doors)g.position.x=5.35+s*(.87+Math.max(0,Math.min(1,t))*1.55);},dispose(){for(const g of geo.values())g.dispose();for(const m of palette.values())m.dispose();palette.clear();geo.clear();}};
 }
 export function makeCustomer(parent,i){
  const g=group(parent),skin=material([0xe6ae8a,0xc88d68,0x925e48,0xf1c4a9][i%4]),cloth=material([0x81c0bd,0xb69acc,0xefb276,0x81a8cc,0xe98cb3][i%5]),hair=material([0x392831,0x805032,0xd8b163][i%3]);
