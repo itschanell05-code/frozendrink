@@ -56,13 +56,13 @@ export function createKitchen(scene,host,config,send){
   room=next;const p=room.players.find(p=>p.id===room.you),a=avatars.get(room.you),pos=a?.root.position;
   nearest=null;let dist=Infinity;
   if(active&&p?.role==='cook'&&pos)for(const s of config.stations){const d=Math.hypot(pos.x-s.x,pos.z-s.z);if(d<=s.reach+.14&&d<dist){nearest=s;dist=d;}}
-  const wanted=stations.get(suggested(p));target.visible=Boolean(active&&p?.role==='cook'&&wanted);if(target.visible)target.position.set(wanted.x,.04,wanted.z);
-  marker.visible=Boolean(nearest);if(nearest)marker.position.set(nearest.x,.045,nearest.z);
-  for(const [id,l] of markerLabels)l.visible=Boolean(active&&p?.role==='cook'&&(id===wanted?.id||id===nearest?.id));
+  const wanted=stations.get(suggested(p));target.visible=false;if(target.visible)target.position.set(wanted.x,.04,wanted.z);
+  marker.visible=Boolean(nearest&&window.FrozenHelp?.enabled()!==false);if(nearest)marker.position.set(nearest.x,.045,nearest.z);
+  for(const [id,l] of markerLabels)l.visible=Boolean(window.FrozenHelp?.enabled()!==false&&active&&p?.role==='cook'&&(id===wanted?.id||id===nearest?.id));
   hud.hidden=!active||p?.role!=='cook'||(!p.prep&&!nearest);
   if(!hud.hidden){const v=local(p),o=recipe(p),options=choices(nearest,p),stock=nearest?.kind==='machine'?room.game.stock?.[nearest.index]:null;
    const key=JSON.stringify([v?.orderId,v?.size,v?.flavor,v?.drink,v?.toppings,v?.overflow,v?.task?.kind,nearest?.id,stock,wanted?.id,room.game.broken?.[nearest?.index]]);
-   if(key!==lastKey){lastKey=key;hud.innerHTML='<strong>'+esc(nearest?.label||wanted?.label||'Cocina Frozen')+'</strong><small>'+(v?.task?'Preparando…':!o?'Selecciona una comanda libre en el panel.':nearest?'Estación al alcance':'Sigue el círculo verde para completar la receta.')+'</small>'+
+   if(key!==lastKey){lastKey=key;hud.innerHTML='<strong>'+esc(nearest?.label||wanted?.label||'Cocina Frozen')+'</strong><small>'+(v?.task?'Preparando…':!o?'Selecciona una comanda libre en el panel.':nearest?'Estación al alcance':'Acércate a la siguiente estación.')+'</small>'+
     (options.length?'<div class="fd-options">'+options.map((x,i)=>'<button type="button" data-value="'+esc(x)+'"><b>'+(i+1)+'</b> '+esc(x)+'</button>').join('')+'</div>':nearest?'<button type="button" data-use="1">E · '+(nearest.kind==='machine'?(room.game.broken?.[nearest.index]?'Reparar máquina':stock===0?'Recargar máquina':'Servir granizado'):nearest.kind==='trash'?'Desechar vaso':'Entregar al mostrador')+'</button>':'')+
     (stock!==null&&stock!==undefined?'<small>Capacidad: '+stock+'/'+(room.game.upgrades?.capacity||config.capacity)+'</small><button type="button" data-refill="1">Recargar</button>':'');
    }
