@@ -42,3 +42,9 @@ Lobby y menú con transiciones; salas privadas de 1–5 participantes; selecció
 
 ## V0.8.1 — Audio real
 Los ocho MP3 originales subidos a la raíz se conectan mediante rutas de audio permitidas, con soporte de peticiones Range. La pista del lobby se sustituye por la pista de la ronda elegida, al 50%. El catálogo de rutas está en public/rounds.json.
+
+## V0.9 — Frozen Social Club y eventos
+- Marketing en el estudio: TikTok de 8 flechas, directo de 12, comentarios, promociones de 10% sobre pedidos nuevos durante 25 segundos, fotografías de granizados listos. Puntuación y viralidad validadas por servidor; ventanas de tiempo de los desafíos independientes del BPM real de los MP3.
+- Ocho ambientaciones, paciencia y recetas diferenciadas, oleadas, averías reparables, bonus y viralidad. Partículas y confeti, animación procedural de baile, efectos sonoros sintetizados originales con interruptor SFX. Los ocho MP3 siguen al 50%.
+- Bots con A* sobre rejilla de colisiones, uso de estaciones de cocina y servicio. Marketing bot simula resultados; no juega cada flecha. Clientes mantienen trayectorias predeterminadas. No hay comunicación con TikTok real.
+- Pruebas: npm test. La lógica fue comprobada con simulación; queda pendiente validar rendimiento, latencia, animaciones y audio en navegador real.
