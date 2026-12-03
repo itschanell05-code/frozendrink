@@ -13,10 +13,10 @@ export function buildShop(scene,layout){
  const group=(x,y,z,p=world)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;};
  function tube(points,r,c,p=world,metal=0){return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(q=>new T.Vector3(...q))),24,r,8,false),mat(c,.4,metal),0,0,0,p);}
  function label(text,w,h,x,y,z,p=world,opt={}){
-   const cv=document.createElement('canvas');cv.width=1024;cv.height=Math.max(128,Math.round(1024*h/w));const ctx=cv.getContext('2d');
+   const cv=document.createElement('canvas');cv.width=1536;cv.height=Math.max(192,Math.round(1536*h/w));const ctx=cv.getContext('2d');
    if(opt.bg){ctx.fillStyle=opt.bg;ctx.beginPath();ctx.roundRect(0,0,cv.width,cv.height,25);ctx.fill();}
    ctx.font='800 '+Math.floor(cv.height*(opt.size||.48))+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=opt.color||'#fff';if(opt.glow){ctx.shadowColor=opt.glow;ctx.shadowBlur=24;}ctx.fillText(text,cv.width/2,cv.height/2,cv.width*.94);
-   const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:T.DoubleSide}),x,y,z,p,false);
+   const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;return mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:T.DoubleSide}),x,y,z,p,false);
  }
  const cream=0xfff1eb,pink=0xf0a0c3,rose=0xbd4a86,deep=0x65304f,gold=0xcba363,steel=0xbfc5ca,white=0xfff9f4;
  const cv=document.createElement('canvas');cv.width=cv.height=512;const ctx=cv.getContext('2d');ctx.fillStyle='#f9e7ed';ctx.fillRect(0,0,512,512);let seed=812;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
