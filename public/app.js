@@ -4,9 +4,9 @@ const people=[['luna','Luna Gil','sophia','#e34b96'],['monie','Monie Gil','mia',
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const getPerson=k=>people.find(p=>p[0]===k)||people[0];const me=()=>room?.players.find(p=>p.id===room.you);audio.volume=.65;
 const lobbySrc='/assets/musica.mp3';let musicKey='lobby',musicFailed=false;
 const roundNames=['Gran inauguración','Hora pico','Fiebre Frozen','TikTok viral','Se prendió esto','Noche de guaracha','Caos absoluto','La última rumba'];
-function startMusic(){if(entered&&!document.hidden&&!musicFailed&&audio.paused)audio.play().catch(()=>{});}
+function startMusic(){if(entered&&!document.hidden&&!musicFailed&&audio.paused&&(current!=='game'||room?.phase==='playing'))audio.play().catch(()=>{});}
 function switchMusic(round){const key=round?'round-'+String(round).padStart(2,'0'):'lobby';if(key===musicKey)return;audio.pause();musicKey=key;musicFailed=false;audio.src=round?'/assets/rounds/'+key+'.mp3':lobbySrc;audio.volume=round?.5:Number($('volume').value)/100;audio.loop=true;audio.load();startMusic();}
-audio.addEventListener('error',()=>{musicFailed=true;if(current==='game')notice('Pista no disponible en GitHub. La ronda continúa sin música.');});
+audio.addEventListener('error',()=>{musicFailed=true;if(current==='game')notice('Pista no disponible. La ronda continúa sin música.');});
 $('init').addEventListener('click',()=>{if(entered)return;entered=true;startMusic();shell.inert=false;document.body.classList.remove('gated');entry.classList.add('dismissed');entry.inert=true;entry.setAttribute('aria-hidden','true');$('play').focus({preventScroll:true});});$('volume').addEventListener('input',e=>{audio.volume=Number(e.target.value)/100;startMusic();});document.addEventListener('visibilitychange',()=>document.hidden?audio.pause():startMusic());
 // Never block navigation on a remote asset. Local original stays visible until the animation is loaded.
 function loadGif(src,fallback){const img=new Image();img.onload=()=>{gif.src=src;};img.onerror=()=>{if(fallback)loadGif(fallback,null);};img.src=src;}loadGif('/assets/lobby.gif','https://media1.tenor.com/m/u4Ghr9mMuFoAAAAd/ay-eso-si-jamas.gif');
