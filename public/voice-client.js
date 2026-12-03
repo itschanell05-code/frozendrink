@@ -10,7 +10,7 @@
  function unmeter(m){try{m?.source.disconnect();m?.analyser.disconnect();}catch{}}
  function level(m){if(!m||context?.state!=='running')return 0;m.analyser.getFloatTimeDomainData(m.buf);let sum=0;for(const v of m.buf)sum+=v*v;const x=Math.min(1,Math.max(0,(Math.sqrt(sum/m.buf.length)-.012)*10));m.smooth+=(x-m.smooth)*(x>m.smooth?.52:.16);return m.smooth;}
  function syncMic(){for(const t of stream?.getAudioTracks()||[])t.enabled=joined&&(openMic||held)&&!document.hidden;}
- function detachMic(){held=false;openMic=false;for(const t of stream?.getTracks()||[])t.stop();stream=null;unmeter(localMeter);localMeter=null;for(const p of peers.values())p.sender.replaceTrack(null).catch(()=>{});}
+ function detachMic(){held=false;openMic=false;for(const t of stream?.getTracks()||[])t.stop();stream=null;unmeter(localMeter);localMeter=null;for(const p of peers.values())p.sender?.replaceTrack(null).catch(()=>{});}
  function drop(id){const p=peers.get(id);if(!p)return;peers.delete(id);levels.delete(id);p.closed=true;unmeter(p.meter);p.audio.srcObject=null;p.audio.remove();p.pc.close();}
  function clearPeers(){for(const id of [...peers.keys()])drop(id);levels.clear();}
  async function signal(p,sig){if(p.closed||!joined)return;const v=await rpc({kind:'signal',epoch,to:p.id,toEpoch:p.epoch,signal:sig});if(v.stale)drop(p.id);}
@@ -35,16 +35,16 @@
  }
  async function connect(retry=false){
   if(joining||!session||room?.mode!=='online')return;if(!supported()){lastError='La voz necesita HTTPS y un navegador compatible.';render();return;}
-  joining=true;lastError='';const gen=++generation,s={...session};clearPeers();
-  try{const data=await rpc({kind:'join'},s);if(gen!==generation)return;epoch=data.epoch;ack=0;ice=data.iceServers||[];joined=true;syncMic();if(!retry){try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!context)context=new C();context?.resume().catch(()=>{});}catch{}body.hidden=false;btn('expand').setAttribute('aria-expanded','true');}}
+  joining=true;busy=false;lastError='';const gen=++generation,s={...session};clearPeers();
+  try{const data=await rpc({kind:'join'},s);if(gen!==generation){rpc({kind:'leave',epoch:data.epoch},s).catch(()=>{});return;}epoch=data.epoch;ack=0;ice=data.iceServers||[];joined=true;lastError='';syncMic();if(!retry){try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!context)context=new C();context?.resume().catch(()=>{});}catch{}body.hidden=false;btn('expand').setAttribute('aria-expanded','true');}}
   catch(e){if(gen===generation){joined=false;lastError=e.message;syncMic();}}finally{if(gen===generation)joining=false;render();}
  }
- async function disconnect(notify=true){const s=session?{...session}:null;generation++;joined=false;joining=false;busy=false;clearPeers();detachMic();epoch=0;ack=0;lastError='';if(context){context.close().catch(()=>{});context=null;}if(notify&&s)rpc({kind:'leave'},s).catch(()=>{});render();}
+ async function disconnect(notify=true){const s=session?{...session}:null,oldEpoch=epoch;generation++;joined=false;joining=false;busy=false;clearPeers();detachMic();epoch=0;ack=0;lastError='';if(context){context.close().catch(()=>{});context=null;}if(notify&&s)rpc({kind:'leave',epoch:oldEpoch},s).catch(()=>{});render();}
  async function mic(){if(!joined)return;if(stream){detachMic();render();return;}const gen=generation;
   try{if(!navigator.mediaDevices?.getUserMedia)throw Error('El navegador no permite acceder al micrófono.');const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});if(gen!==generation||!joined){s.getTracks().forEach(t=>t.stop());return;}stream=s;held=false;openMic=false;syncMic();localMeter=meter(s);for(const p of peers.values())if(p.sender)await p.sender.replaceTrack(s.getAudioTracks()[0]).catch(()=>{});s.getAudioTracks()[0].onended=()=>{if(stream===s){detachMic();render();}};lastError='';}catch(e){lastError=e.name==='NotAllowedError'?'Permiso de micrófono denegado. Puedes escuchar sin activarlo.':e.message;}render();
  }
  function press(v){held=!!v&&joined&&!!stream&&!openMic;syncMic();render();}
- panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const p of peers.values())p.audio.play().catch(()=>{});context?.resume().catch(()=>{});switch(b.dataset.v){case 'join':joined?disconnect():connect();break;case 'expand':body.hidden=!body.hidden;b.setAttribute('aria-expanded',String(!body.hidden));break;case 'mic':mic();break;case 'mode':if(stream){openMic=!openMic;held=false;syncMic();render();}break;case 'mute':muted=!muted;for(const p of peers.values())p.audio.muted=muted;render();break;}});
+ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const p of peers.values())p.audio.play().catch(()=>{});context?.resume().catch(()=>{});switch(b.dataset.v){case 'join':if(joined)disconnect();else {try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!context)context=new C();context?.resume().catch(()=>{});}catch{}connect();}break;case 'expand':body.hidden=!body.hidden;b.setAttribute('aria-expanded',String(!body.hidden));break;case 'mic':mic();break;case 'mode':if(stream){openMic=!openMic;held=false;syncMic();render();}break;case 'mute':muted=!muted;for(const p of peers.values())p.audio.muted=muted;render();break;}});
  const pt=btn('ptt');pt.onpointerdown=e=>{e.preventDefault();pt.setPointerCapture(e.pointerId);press(true);};pt.onpointerup=pt.onpointercancel=pt.onlostpointercapture=()=>press(false);
  panel.querySelector('input').oninput=e=>{volume=Number(e.target.value)/100;for(const p of peers.values())p.audio.volume=volume;};
  window.addEventListener('keydown',e=>{if(e.code==='KeyV'&&joined&&stream&&!e.target?.matches?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();if(!e.repeat)press(true);}});
@@ -58,7 +58,7 @@
   const ready=[...peers.values()].filter(p=>p.pc.connectionState==='connected').length;
   status.textContent=lastError||(!joined?'Activa voz para escuchar. Micrófono opcional.':ready+' conexión(es) activa(s) · '+(stream?'Micrófono listo':'Solo escucha'));
   panel.querySelector('.fd-voice-dot').classList.toggle('online',joined);
-  const key=JSON.stringify(room?.players.filter(p=>!p.bot).map(p=>[p.id,p.name,p.id===room.you?'Tú':peers.get(p.id)?.pc.connectionState||'Sin voz']));
+  const key=JSON.stringify(room?.players.filter(p=>!p.bot).map(p=>[p.id,p.name,p.id===room.you?(joined?'Tú conectada':'Tú'):peers.get(p.id)?.pc.connectionState||'Sin voz']));
   if(key!==lastStatus){lastStatus=key;roster.replaceChildren();for(const p of room?.players.filter(p=>!p.bot)||[]){const row=document.createElement('div');row.className='fd-voice-person';row.dataset.id=p.id;const name=document.createElement('span');name.textContent=p.name;const state=document.createElement('small');state.textContent=p.id===room.you?(joined?'Tú · conectada':'Tú'):({connected:'Conectada',connecting:'Conectando',failed:'Sin conexión',disconnected:'Reconectando'}[peers.get(p.id)?.pc.connectionState]||'Sin voz');row.append(name,state);roster.append(row);}}
  }
  async function poll(){if(!joined||joining||busy||!session)return;busy=true;const gen=generation;
