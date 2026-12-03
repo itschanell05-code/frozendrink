@@ -4,7 +4,7 @@ import {createKitchen} from './kitchen3d.js?v=010';
 import {createService} from './service3d.js?v=010';
 import {createMarketing} from './marketing3d.js?v=090';
 import {createEffects} from './effects.js?v=090';
-import {makeCharacter} from './avatar-fallback.js?v=011';
+import {makeCharacter} from './avatar-fallback.js?v=100rc1';
 import './motion.js?v=010';
 import './snapshots.js?v=100rc1';
 const snapshots=globalThis.FrozenSnapshots;
@@ -49,10 +49,10 @@ export async function createGame(host,initial,onAction){
  const nameLayer=document.createElement('div');nameLayer.className='fd-names';host.append(nameLayer);
  const avatars=new Map(),keys=new Set();let room=initial,offset=(room.game.serverNow||Date.now())-Date.now(),dead=false,frame=0,last=performance.now(),shadowCounter=0,selected=false,lastSnapshot=performance.now(),lastServerTime=initial.game.serverNow||Date.now(),targetOffset=offset,history=[],quality=2,frameMean=16.7,qualityAt=performance.now(),lastStats=0,lastBoard=0,lastSize=0,width=host.clientWidth,height=host.clientHeight;
  function makeAvatar(p){
-  const character=makeCharacter(models[p.character]||'sophia'),root=new T.Group(),model=character.root;
+  const character=makeCharacter(models[p.character]||'sophia',{game:true}),root=new T.Group(),model=character.root;
   const b=new T.Box3().setFromObject(model),size=b.getSize(v(0,0,0)),center=b.getCenter(v(0,0,0)),scale=1.68/Math.max(size.y,.01);
   const centered=new T.Group();centered.add(model);model.position.x-=center.x;model.position.y-=b.min.y;model.position.z-=center.z;centered.scale.setScalar(scale);root.add(centered);
-  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;}});
+  model.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingSphere();const r=o.geometry.boundingSphere?.radius||0,scale=Math.max(o.scale.x,o.scale.y,o.scale.z);o.castShadow=r*scale>.065;o.receiveShadow=false;}});
   const ring=new T.Mesh(new T.RingGeometry(.27,.35,32),new T.MeshBasicMaterial({color:p.id===room.you?0xffffff:0xef64a8,side:T.DoubleSide,transparent:true,opacity:.75}));ring.rotation.x=-Math.PI/2;ring.position.y=.035;root.add(ring);scene.add(root);
   root.position.set(p.pos?.x||0,0,p.pos?.z||0);
   const tag=document.createElement('span');tag.className='fd-name'+(p.id===room.you?' self':'');tag.textContent=p.name+(p.bot?' · BOT':'');nameLayer.append(tag);
@@ -69,7 +69,7 @@ export async function createGame(host,initial,onAction){
 
  reconcile(initial);
  const me=()=>room.players.find(p=>p.id===room.you);
- function motion(){const active=room.phase==='playing'&&Date.now()+offset>=room.game.starts;let x=0,z=0;if(active&&!marketing.locked()){x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);z=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);}return {x,z,run:keys.has('ShiftLeft')||keys.has('ShiftRight')};}
+ function motion(){const active=!document.hidden&&room.phase==='playing'&&Date.now()+offset>=room.game.starts;let x=0,z=0;if(active&&!marketing.locked()){x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);z=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);}return {x,z,run:keys.has('ShiftLeft')||keys.has('ShiftRight')};}
  function keydown(e){if(e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;const danceKey={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'}[e.code];if(danceKey&&marketing.locked()){e.preventDefault();if(!e.repeat)marketing.use(danceKey);return;}if(/^(Key[WASDEFQ]|Arrow|Shift|Digit[1-8])/.test(e.code)){e.preventDefault();keys.add(e.code);}if(!e.repeat&&['KeyR','KeyT','KeyG'].includes(e.code)){e.preventDefault();onAction({emote:{KeyR:'dance',KeyT:'wave',KeyG:'cheer'}[e.code]});return;}if(!e.repeat){const key=e.code==='KeyE'?'E':e.code==='KeyF'?'F':e.code==='KeyQ'?'Q':/^Digit[1-8]$/.test(e.code)?e.code.slice(-1):null;if(key&&!marketing.use(key)&&!kitchen.use(key)&&!service.use(key)&&key==='E')onAction();}}
  function keyup(e){keys.delete(e.code);}const clear=()=>keys.clear();window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
  const touch=document.createElement('div');touch.className='fd-touch';for(const [key,label] of [['KeyW','↑'],['KeyA','←'],['KeyS','↓'],['KeyD','→'],['KeyE','E']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',key==='KeyE'?'Interactuar':label);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(key==='KeyE'){if(!marketing.use('E')&&!kitchen.use('E')&&!service.use('E'))onAction();}else if(marketing.locked()){marketing.use(({KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right'})[key]);}else keys.add(key);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(key);touch.append(b);}host.append(touch);
