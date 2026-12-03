@@ -128,3 +128,5 @@ body.fd-playing{overflow:hidden;overscroll-behavior:none}
 .fd-bot-fields{display:grid;grid-template-columns:1fr 1.3fr;gap:7px}.fd-bot-fields label{display:grid;gap:4px;font-size:11px}.fd-bot-fields select{width:100%;min-width:0;font:inherit;padding:7px;border-radius:8px;border:1px solid #e1b8d2;background:#fff;color:#532741}
 .fd-bot-buttons{display:flex;flex-wrap:wrap;gap:6px}.fd-bot-manager small{font-size:11px;color:#845571}.player-row .smallbtn{font-size:10px;padding:5px}
 @media(max-width:650px){.fd-playing .fd-kitchen.fd-cashier{width:48vw;bottom:100px;left:5px;padding:9px;gap:6px}.fd-pos-money{gap:7px}.fd-pos-money strong{font-size:19px!important}.fd-playing .fd-cashier button{font-size:12px;padding:9px}.fd-playing .fd-cashier input{font-size:15px;padding:7px}}
+
+.fd-team-feedback{position:absolute;z-index:6;left:50%;bottom:15%;transform:translateX(-50%);pointer-events:none;padding:10px 18px;color:#d2ffec;background:linear-gradient(90deg,#251b31b0,#35243ce8,#251b31b0);border-radius:8px;font-size:clamp(12px,1.6vw,18px);font-weight:850;text-align:center;text-shadow:0 2px 8px #291c30;max-width:65vw}.fd-team-feedback[hidden]{display:none!important}
