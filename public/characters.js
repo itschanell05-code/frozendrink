@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {makeCharacter} from './avatar-fallback.js?v=052';
+import {makeCharacter} from './avatar-fallback.js?v=011';
 let stop=()=>{};
 export function destroy(){stop();stop=()=>{};}
 export function preview(host,file){
