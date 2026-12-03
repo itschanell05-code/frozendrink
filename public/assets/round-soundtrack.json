@@ -1,0 +1,50 @@
+[
+  {
+    "round": 1,
+    "file": "01-milky-way.mp3",
+    "title": "Milky Way",
+    "volume": 0.5
+  },
+  {
+    "round": 2,
+    "file": "02-call-me-maybe.mp3",
+    "title": "Call Me Maybe",
+    "volume": 0.5
+  },
+  {
+    "round": 3,
+    "file": "03-se-siente.mp3",
+    "title": "Se Siente",
+    "volume": 0.5
+  },
+  {
+    "round": 4,
+    "file": "04-me-provocas.mp3",
+    "title": "Me Provocas",
+    "volume": 0.5
+  },
+  {
+    "round": 5,
+    "file": "05-vamo-a-jugar.mp3",
+    "title": "Vamo a Jugar Al Goloso",
+    "volume": 0.5
+  },
+  {
+    "round": 6,
+    "file": "06-techno-syndrome.mp3",
+    "title": "Techno Syndrome",
+    "volume": 0.5
+  },
+  {
+    "round": 7,
+    "file": "07-epa-colombia.mp3",
+    "title": "Epa Colombia con las Maricas de Farra",
+    "volume": 0.5
+  },
+  {
+    "round": 8,
+    "file": "08-guaratech.mp3",
+    "title": "PACK FREE TNT GUARATECH GUARACHA",
+    "volume": 0.5
+  }
+]
