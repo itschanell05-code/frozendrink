@@ -12,11 +12,13 @@ function interact(r,p,d,now=Date.now()){
  const g=r.game;if(d.kind==='claim'){claim(g,p,d.id);return;}
  const s=config.stations.find(s=>s.id===d.station);if(!s||!near(p,s))fail('Acércate a la estación indicada.');
  if(s.kind==='trash'){if(!p.prep)fail('No tienes nada que desechar.');release(g,p,true);return;}
+ if(d.kind==='repair'){if(s.kind!=='machine'||!g.broken?.[s.index])fail('La máquina no está averiada.');if(p.prep?.task)fail('Termina la acción primero.');g.broken[s.index]=false;g.score+=15;return;}
  if(d.kind==='refill'){if(s.kind!=='machine')fail('Selecciona una máquina.');if(g.stock[s.index]>=config.capacity)fail('La máquina está llena.');if(p.prep?.task)fail('Espera a terminar la acción.');g.stock[s.index]=config.capacity;return;}
  const o=orderFor(g,p),v=p.prep;if(!v||!o)fail('Selecciona primero una comanda libre.');if(v.task)fail('Espera a terminar la preparación.');
  if(s.kind==='cups'){if(v.size)fail('Ya tienes un vaso.');if(!config.sizes.includes(d.value))fail('Selecciona un tamaño válido.');v.size=d.value;return;}
  if(!v.size)fail('Recoge primero un vaso.');
  if(s.kind==='machine'){
+  if(g.broken?.[s.index])fail('Máquina averiada: pulsa reparar.');
   if(g.stock[s.index]<=0)fail('Máquina vacía: recarga primero.');
   if(v.flavor!==null){v.overflow=true;v.fill=1;g.stock[s.index]--;return;}
   g.stock[s.index]--;v.task={kind:'pour',station:s.id,index:s.index,start:now,end:now+1450};return;
@@ -34,7 +36,7 @@ function interact(r,p,d,now=Date.now()){
 }
 function tick(r,now){
  const g=r.game;for(const p of r.players){const v=p.prep;if(!v)continue;const o=orderFor(g,p);if(!o){p.prep=null;continue;}if(!v.task)continue;const task=v.task,s=config.stations.find(s=>s.id===task.station);
- if(!s||!near(p,s)){v.task=null;if(task.kind==='pour'){v.fill=0;v.flavor=null;}continue;}
+ if(!s||!near(p,s)||(task.kind==='pour'&&g.broken?.[task.index])){v.task=null;if(task.kind==='pour'){v.fill=0;v.flavor=null;}continue;}
  if(task.kind==='pour')v.fill=Math.max(0,Math.min(1,(now-task.start)/(task.end-task.start)));
  if(now<task.end)continue;
  if(task.kind==='pour'){v.flavor=config.flavors[task.index];v.fill=1;}else if(task.kind==='drink')v.drink=task.value;else if(task.kind==='topping')v.toppings.push(task.value);
