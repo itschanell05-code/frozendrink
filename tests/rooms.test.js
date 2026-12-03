@@ -97,3 +97,25 @@ test('V0.9: bots complete a physical order with navigation',()=>{
  for(let t=n;t<n+100000&&g.served===0;t+=50){for(const p of r.players.filter(x=>x.bot))b.tick(r,p,t,.05);k.tick(r,t);s.tick(r,t);}
  assert.equal(g.served,1);assert.ok(g.prepared===1);rooms.clear();
 });
+
+test('V0.10: balance, refund and one-time round settlement',()=>{
+ const e=require('../economy.js'),a=create();action('ready',{...a,ready:true});action('start',a);
+ const r=rooms.get(a.code),g=r.game;assert.equal(r.economy.balance,80000);
+ const o={size:'Grande',toppings:[],price:18000},lost={size:'Mediano',toppings:[],price:14000};
+ e.pay(g,o);e.prepared(g,o);e.delivered(g,o);e.pay(g,lost);g.orders.push(lost);e.refund(g,lost);e.refund(g,lost);
+ const row=e.settle(r);assert.equal(row.sales,18000);assert.equal(row.tips,900);assert.equal(row.costs,5500);assert.equal(row.refunds,14000);assert.equal(r.economy.balance,93400);e.settle(r);assert.equal(r.economy.balance,93400);rooms.clear();
+});
+test('V0.10: host purchases only, affordability and benefits survive transition',()=>{
+ const a=create(),b=join(a,'B');action('ready',{...a,ready:true});action('ready',{...b,ready:true});action('start',a);
+ const r=rooms.get(a.code);assert.throws(()=>action('buyUpgrade',{...a,id:'shoes'}),/entre rondas/);
+ r.game.ends=Date.now()-1;tick();assert.equal(r.phase,'intermission');assert.throws(()=>action('buyUpgrade',{...b,id:'shoes'}),/anfitriona/);assert.throws(()=>action('buyUpgrade',{...a,id:'pos'}),/insuficientes/);
+ action('buyUpgrade',{...a,id:'shoes'});assert.equal(r.economy.balance,15000);assert.throws(()=>action('buyUpgrade',{...a,id:'shoes'}),/Ya compraron/);assert.throws(()=>action('nextRound',b),/anfitriona/);action('nextRound',a);tick();assert.equal(r.game.round,2);assert.equal(r.game.upgrades.speed,1.2);assert.ok(r.players.every(p=>p.pos.speedFactor===1.2));assert.equal(r.economy.balance,15000);rooms.clear();
+});
+test('V0.10: turbo, storage, studio, comfort and smart checkout',()=>{
+ const e=require('../economy.js'),k=require('../kitchen.js'),s=require('../service.js'),a=create(),b=join(a,'B');action('ready',{...a,ready:true});action('ready',{...b,ready:true});action('start',a);
+ const r=rooms.get(a.code);r.game.ends=Date.now()-1;tick();r.economy.balance=1000000;
+ for(const id of ['turbo','storage','studio','comfort','pos'])action('buyUpgrade',{...a,id});
+ action('nextRound',a);tick();const g=r.game,u=g.upgrades;assert.equal(u.prepFactor,.75);assert.equal(u.capacity,10);assert.equal(u.views,1.5);assert.equal(u.patience,15);assert.equal(u.tipRate,.12);assert.equal(u.autoChange,true);assert.ok(g.stock.every(x=>x===10));
+ g.starts=Date.now()-1;const p=r.players.find(x=>x.token===a.token),o={id:99,state:'cook',size:'Grande',flavor:'Mango Explosivo',drink:'Smirnoff',toppings:[],deadline:Date.now()+90000};g.orders.push(o);k.claim(g,p,99);
+ p.prep.size='Grande';const st=k.config.stations.find(x=>x.id==='machine0');Object.assign(p.pos,{x:st.x,z:st.z});k.interact(r,p,{station:st.id},Date.now());assert.equal(p.prep.task.end-p.prep.task.start,Math.round(1450*.75));assert.equal(g.stock[0],9);rooms.clear();
+});
