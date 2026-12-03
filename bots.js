@@ -1,7 +1,7 @@
 'use strict';
 const layout=require('./public/shop-layout.json'),{blocked,advance}=require('./public/motion.js');
 const kitchen=require('./kitchen.js'),service=require('./service.js'),marketing=require('./marketing.js');
-const step=.5,minX=-9,minZ=-7,NX=37,NZ=29;
+const step=.5,minX=Math.ceil((layout.bounds.minX+.28)/step)*step,minZ=Math.ceil((layout.bounds.minZ+.28)/step)*step,NX=Math.floor((layout.bounds.maxX-.28-minX)/step)+1,NZ=Math.floor((layout.bounds.maxZ-.28-minZ)/step)+1;
 const nodes=Array.from({length:NX*NZ},(_,i)=>({x:minX+i%NX*step,z:minZ+Math.floor(i/NX)*step}));
 const walkable=nodes.map(p=>!blocked(layout,p.x,p.z));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
