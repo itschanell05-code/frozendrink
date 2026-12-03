@@ -201,3 +201,6 @@ body.fd-playing{overflow:hidden;overscroll-behavior:none}
 .fd-help-off .fd-step-hint,.fd-help-off .fd-controls,.fd-help-off .fd-guide,.fd-help-off .fd-guide-marker,.fd-help-off .fd-guide-arrow,.fd-help-off .fd-guide-focus{display:none!important}
 @media(max-width:650px){.fd-guide{top:77px;width:min(310px,66vw);padding:7px;gap:3px}.fd-guide p{font-size:10px}.fd-guide strong{font-size:15px}.fd-guide-top{font-size:8px}.fd-playing .fd-gamebar .fd-help-toggle{font-size:9px;padding:5px}.fd-playing .fd-gamebar{flex-wrap:wrap}.fd-guide-arrow{transform:translate(-50%,50px)}}
 @media(prefers-reduced-motion:reduce){.fd-guide,.fd-guide-focus,.fd-guide-arrow{animation:none;transition:none}}
+
+.fd-guide-arrow{transform:translate(-50%,0)}.fd-help-off .fd-guide-target{outline:none!important}.fd-lobby-page .shell>.music{max-width:none}.fd-lobby-page[data-screen=room] .shell>.music{display:flex;justify-content:space-between}.fd-lobby-page[data-screen=room] .shell>.music .music-info{min-width:0}.fd-lobby-page[data-screen=room] .shell>.music h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:510px){.fd-lobby-page[data-screen=room] .shell>.music{display:none}}
