@@ -31,7 +31,7 @@ export function createService(scene,host,cfg,kConfig,send){
  }
  panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!near)return;if(mode==='cash'&&selectedOrder){const change=panel.querySelector('input')?.value;act({kind:'checkout',id:selectedOrder.id,change});}else use();});
  panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();panel.querySelector('button')?.click();}});
- function update(next,avatars,now,active){
+ function update(next,avatars,now,active,fpCamera=null){
   room=next;const g=room.game,p=room.players.find(x=>x.id===room.you),pos=avatars.get(room.you)?.root.position;
   const queued=g.customers.filter(c=>c.state==='queue'||c.state==='arriving');
   for(const c of g.customers){let a=people.get(c.id);if(!a){a=person(c.id);people.set(c.id,a);scene.add(a.root);}const dt=(now-c.at)/1000,idx=Math.max(0,queued.findIndex(q=>q.id===c.id)),q=v(5.5+Math.floor(idx/5)*.85,0,2.85+idx%5*.80),entrance=v(4.8,0,7.7),s=cfg.tables.find(t=>t.id===c.table);
@@ -47,7 +47,7 @@ export function createService(scene,host,cfg,kConfig,send){
   }
   for(const [id,a] of people)if(!g.customers.some(c=>c.id===id)){dispose(a.root);people.delete(id);}
   for(const t of g.tables){const s=cfg.tables.find(x=>x.id===t.id);if(t.state==='dirty'&&!dirty.has(t.id)){const o=cup(0xe9b5d0);o.position.set(s.x+.18,.86,s.z);o.rotation.z=.7;scene.add(o);dirty.set(t.id,o);}else if(t.state!=='dirty'&&dirty.has(t.id)){dispose(dirty.get(t.id));dirty.delete(t.id);}}
-  for(const player of room.players){if(!player.delivery)continue;const a=avatars.get(player.id);if(!a)continue;let o=held.get(player.id);if(!o){o=cup(kConfig.colors[kConfig.flavors.indexOf(player.delivery.cup.flavor)]||'#f58abd');held.set(player.id,o);scene.add(o);}const bone=a.model.getObjectByName('hand1');if(bone){bone.updateWorldMatrix(true,false);bone.getWorldPosition(o.position);o.position.y-=.035;}else o.position.copy(a.root.position).add(v(.2,.8,.1));}
+  for(const player of room.players){if(!player.delivery)continue;const a=avatars.get(player.id);if(!a)continue;let o=held.get(player.id);if(!o){o=cup(kConfig.colors[kConfig.flavors.indexOf(player.delivery.cup.flavor)]||'#f58abd');held.set(player.id,o);scene.add(o);}const bone=a.model.getObjectByName('hand1');if(bone){bone.updateWorldMatrix(true,false);bone.getWorldPosition(o.position);o.position.y-=.035;}else o.position.copy(a.root.position).add(v(.2,.8,.1));if(fpCamera&&player.id===room.you)o.position.set(.32,-.38,-.70).applyMatrix4(fpCamera.matrixWorld);}
   for(const [id,o] of held)if(!room.players.some(p=>p.id===id&&p.delivery)){dispose(o);held.delete(id);}
   panel.hidden=!active||!['cashier','waiter'].includes(p?.role);ring.visible=false;if(panel.hidden||!pos)return;
   mode='';table=null;selectedOrder=null;let target=null;
