@@ -108,7 +108,7 @@ export function makeCharacter(name){
    curve(head,0x26232e,band,.012,.4);
    for(const s of [-1,1]){oval(head,0x22212a,s*.104,.087,0,.023,.048,.04,.4);oval(head,0x9a75bd,s*.122,.087,0,.008,.034,.03,.38,.2);}
  }
- const arms=[],knees=[];
+ const arms=[],knees=[],legs=[];
  for(const s of [-1,1]){
    const upper=bone(chest,s*.174,.325,0,'upperArm'+s);upper.rotation.z=s*.13;arms.push(upper);
    const sleeve=jacket?top:skin;
@@ -122,7 +122,7 @@ export function makeCharacter(name){
    oval(hand,skin,-s*.024,-.028,.006,.008,.023,.009);
    const leg=bone(hips,s*.086*hip,-.075,0,'thigh'+s),legMat=skirt?skin:bottom;
    loft(leg,legMat,[[.07,.065*thigh,.065],[0,.087*thigh,.093,-.008],[-.09,.080*thigh,.078],[-.22,.060*thigh,.060],[-.32,.05,.049],[-.36,.043,.043]]);
-   const knee=bone(leg,0,-.345,0,'shin'+s);knees.push(knee);
+   legs.push(leg);const knee=bone(leg,0,-.345,0,'shin'+s);knees.push(knee);
    loft(knee,boots?shoe:legMat,[[.05,.045,.047],[0,.05,.05],[-.09,.055,.052],[-.21,.041,.044],[-.32,.032,.035],[-.35,.031,.033]],{rough:boots?.38:.71});
    if(boots){loft(leg,shoe,[[-.36,.046,.047],[-.29,.052,.054],[-.268,.055,.053]],{rough:.38});curve(knee,0x55505c,[[s*.031,-.02,.034],[s*.029,-.17,.031],[s*.024,-.31,.029]],.003);}
    if(!skirt){curve(leg,kind==='jeans'?0x365e9e:0x73a8d2,[[s*.081,-.02,0],[s*.068,-.14,0],[s*.047,-.32,0]],.0027);curve(knee,kind==='jeans'?0x365e9e:0x73a8d2,[[s*.051,-.01,0],[s*.049,-.12,0],[s*.033,-.32,0]],.0027);}
@@ -135,10 +135,10 @@ export function makeCharacter(name){
       for(let j=0;j<3;j++)curve(foot,shoe===0xffffff?0xc3bdc3:0x53505b,[[-.024,.006,.029+j*.014],[0,.014,.033+j*.014],[.024,.006,.029+j*.014]],.0025);
    }
  }
- return {root,label:v.label,animate(t){
+ return {root,label:v.label,animate(t,moving=false,run=false){
    chest.rotation.z=Math.sin(t*1.5)*.012;head.rotation.y=Math.sin(t*.85)*.13;head.rotation.z=Math.sin(t*1.1)*.025;
    arms.forEach((a,i)=>{a.rotation.z=(i===0?-1:1)*(.16+Math.sin(t*1.3+i)*.02);a.rotation.x=Math.sin(t*.9+i)*.025;});
    hairJoints.forEach((b,i)=>{b.rotation.z=Math.sin(t*1.9+i*.21)*.025;b.rotation.x=Math.sin(t*1.6+i*.15)*.02;});
-   lids.forEach(o=>o.visible=t%4.6>4.46);root.rotation.y=Math.sin(t*.46)*.09;
+   const cycle=t*(run?12:8);legs.forEach((leg,i)=>{const stride=Math.sin(cycle+i*Math.PI);leg.rotation.x=moving?stride*(run?.51:.32):0;knees[i].rotation.x=moving?Math.max(0,-stride)*.38:0;if(moving)arms[i].rotation.x=-stride*.28;});hips.position.y=.94+(moving?Math.abs(Math.sin(cycle))*.018:0);lids.forEach(o=>o.visible=t%4.6>4.46);root.rotation.y=moving?0:Math.sin(t*.46)*.09;
  }};
 }
