@@ -20,3 +20,9 @@ Lobby y menú con transiciones; salas privadas de 1–5 participantes; selecció
 - Movimiento validado por servidor, colisiones con mobiliario, posiciones compartidas y suavizado en clientes mediante polling. Animación de marcha de personajes. Bots con movimiento básico.
 - Se conserva la mecánica de comandas de V0.5.2; no hay preparación física, IA de clientes ni ocho rondas todavía. Música original provisional al 50% en partida; las ocho canciones no están incluidas en el repositorio.
 - Pruebas: npm test. Validar rendimiento, cámara y apariencia del mapa en un navegador WebGL real. No se ha probado el render visual de producción.
+
+## V0.6.1 — Corrección de jugabilidad
+- La partida ocupa toda la ventana; HUD de comandas integrado y panel 3D en la estación correspondiente. Botón de pantalla completa opcional.
+- Movimiento local predictivo con integrador compartido por servidor y cliente, aceleración y frenado, diagonales normalizadas, colisiones y corrección gradual de posición.
+- Animación procedural de marcha y carrera con mezcla gradual de poses, flexión de rodillas, movimiento de brazos y caderas. No es captura de movimiento ni rig profesional.
+- Se conservan las comandas por rol y las acciones existentes; aún no se requiere proximidad física a la estación. Pendiente prueba visual WebGL y latencia real en Render.
