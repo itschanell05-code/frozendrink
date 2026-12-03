@@ -1,6 +1,6 @@
 /* Voice chat: opt-in WebRTC mesh, no recording. Kept alive across rounds. */
 (function(){
- const levels=new Map(),peers=new Map();let session=null,room=null,epoch=0,ack=0,ice=[],stream=null,context=null,localMeter=null,joined=false,joining=false,busy=false,muted=false,held=false,openMic=false,volume=.8,generation=0,lastStatus='',lastError='',lastRetry=0,duck=false;
+ const levels=new Map(),peers=new Map();let session=null,room=null,epoch=0,ack=0,ice=[],stream=null,context=null,localMeter=null,joined=false,joining=false,busy=false,muted=false,held=false,openMic=false,volume=.8,generation=0,lastStatus='',lastError='',lastRetry=0,micPending=false;
  const panel=document.createElement('section');panel.className='fd-voice';panel.hidden=true;panel.setAttribute('aria-label','Chat de voz de la sala');
  panel.innerHTML='<div class="fd-voice-bar"><span class="fd-voice-dot"></span><strong>VOZ DEL EQUIPO</strong><button type="button" data-v="join">Conectar voz</button><button type="button" data-v="expand" aria-label="Controles de voz" aria-expanded="false">⌄</button></div><div class="fd-voice-body" hidden><div class="fd-voice-status" role="status"></div><div class="fd-voice-actions"><button type="button" data-v="mic">Activar micrófono</button><button type="button" data-v="mode">Mantener V</button><button type="button" data-v="mute">Silenciar escucha</button></div><button type="button" data-v="ptt" class="fd-ptt">Mantén para hablar · V</button><label>Volumen de voz <input type="range" min="0" max="100" value="80" aria-label="Volumen de voz"></label><div class="fd-voice-roster"></div><small>Solo las personas conectadas a esta sala. No se graba el audio. El micrófono está apagado hasta que lo actives.</small></div>';
  const body=panel.querySelector('.fd-voice-body'),roster=panel.querySelector('.fd-voice-roster'),status=panel.querySelector('.fd-voice-status'),btn=k=>panel.querySelector('[data-v="'+k+'"]');
@@ -13,7 +13,7 @@
  function detachMic(){held=false;openMic=false;for(const t of stream?.getTracks()||[])t.stop();stream=null;unmeter(localMeter);localMeter=null;for(const p of peers.values())p.sender?.replaceTrack(null).catch(()=>{});}
  function drop(id){const p=peers.get(id);if(!p)return;peers.delete(id);levels.delete(id);p.closed=true;unmeter(p.meter);p.audio.srcObject=null;p.audio.remove();p.pc.close();}
  function clearPeers(){for(const id of [...peers.keys()])drop(id);levels.clear();}
- async function signal(p,sig){if(p.closed||!joined)return;const v=await rpc({kind:'signal',epoch,to:p.id,toEpoch:p.epoch,signal:sig});if(v.stale)drop(p.id);}
+ async function signal(p,sig){if(p.closed||!joined)return;const v=await rpc({kind:'signal',epoch,to:p.id,toEpoch:p.epoch,signal:sig});if(v.stale&&peers.get(p.id)===p)drop(p.id);}
  function makePeer(info){
   const pc=new RTCPeerConnection({iceServers:ice,bundlePolicy:'max-bundle'}),a=document.createElement('audio');a.autoplay=true;a.playsInline=true;a.volume=volume;a.muted=muted;a.hidden=true;document.body.append(a);
   const p={id:info.id,epoch:info.epoch,pc,audio:a,sender:null,meter:null,candidates:[],chain:Promise.resolve(),closed:false,failedAt:0,created:Date.now()};peers.set(info.id,p);
@@ -40,8 +40,8 @@
   catch(e){if(gen===generation){joined=false;lastError=e.message;syncMic();}}finally{if(gen===generation)joining=false;render();}
  }
  async function disconnect(notify=true){const s=session?{...session}:null,oldEpoch=epoch;generation++;joined=false;joining=false;busy=false;clearPeers();detachMic();epoch=0;ack=0;lastError='';if(context){context.close().catch(()=>{});context=null;}if(notify&&s)rpc({kind:'leave',epoch:oldEpoch},s).catch(()=>{});render();}
- async function mic(){if(!joined)return;if(stream){detachMic();render();return;}const gen=generation;
-  try{if(!navigator.mediaDevices?.getUserMedia)throw Error('El navegador no permite acceder al micrófono.');const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});if(gen!==generation||!joined){s.getTracks().forEach(t=>t.stop());return;}stream=s;held=false;openMic=false;syncMic();localMeter=meter(s);for(const p of peers.values())if(p.sender)await p.sender.replaceTrack(s.getAudioTracks()[0]).catch(()=>{});s.getAudioTracks()[0].onended=()=>{if(stream===s){detachMic();render();}};lastError='';}catch(e){lastError=e.name==='NotAllowedError'?'Permiso de micrófono denegado. Puedes escuchar sin activarlo.':e.message;}render();
+ async function mic(){if(!joined||micPending)return;if(stream){detachMic();render();return;}const gen=generation;micPending=true;render();
+  try{if(!navigator.mediaDevices?.getUserMedia)throw Error('El navegador no permite acceder al micrófono.');const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});if(gen!==generation||!joined){s.getTracks().forEach(t=>t.stop());return;}stream=s;held=false;openMic=false;syncMic();localMeter=meter(s);for(const p of peers.values())if(p.sender)await p.sender.replaceTrack(s.getAudioTracks()[0]).catch(()=>{});s.getAudioTracks()[0].onended=()=>{if(stream===s){detachMic();render();}};lastError='';}catch(e){lastError=e.name==='NotAllowedError'?'Permiso de micrófono denegado. Puedes escuchar sin activarlo.':e.message;}finally{micPending=false;render();}
  }
  function press(v){held=!!v&&joined&&!!stream&&!openMic;syncMic();render();}
  panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const p of peers.values())p.audio.play().catch(()=>{});context?.resume().catch(()=>{});switch(b.dataset.v){case 'join':if(joined)disconnect();else {try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!context)context=new C();context?.resume().catch(()=>{});}catch{}connect();}break;case 'expand':body.hidden=!body.hidden;b.setAttribute('aria-expanded',String(!body.hidden));break;case 'mic':mic();break;case 'mode':if(stream){openMic=!openMic;held=false;syncMic();render();}break;case 'mute':muted=!muted;for(const p of peers.values())p.audio.muted=muted;render();break;}});
@@ -51,7 +51,7 @@
  window.addEventListener('keyup',e=>{if(e.code==='KeyV')press(false);});window.addEventListener('blur',()=>press(false));document.addEventListener('visibilitychange',()=>{if(document.hidden)press(false);else syncMic();});window.addEventListener('pagehide',()=>{disconnect(false);});
  function render(){
   btn('join').textContent=joining?'Conectando…':joined?'Desconectar':'Conectar voz';btn('join').disabled=joining;
-  btn('mic').disabled=!joined;btn('mic').textContent=stream?'Apagar micrófono':'Activar micrófono';
+  btn('mic').disabled=!joined||micPending;btn('mic').textContent=micPending?'Solicitando permiso…':stream?'Apagar micrófono':'Activar micrófono';
   btn('mode').disabled=!stream;btn('mode').textContent=openMic?'Micrófono abierto':'Mantener V';
   btn('mute').textContent=muted?'Activar escucha':'Silenciar escucha';pt.disabled=!joined||!stream||openMic;pt.textContent=openMic?'Micrófono abierto':held?'● HABLANDO':'Mantén para hablar · V';
   panel.classList.toggle('transmitting',!!stream&&(held||openMic)&&!document.hidden);
