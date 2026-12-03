@@ -1,0 +1,50 @@
+[
+  {
+    "number": 1,
+    "name": "Gran inauguración",
+    "track": "Milky Way",
+    "src": "/assets/rounds/round-01.mp3"
+  },
+  {
+    "number": 2,
+    "name": "Hora pico",
+    "track": "Call Me Maybe",
+    "src": "/assets/rounds/round-02.mp3"
+  },
+  {
+    "number": 3,
+    "name": "Fiebre Frozen",
+    "track": "Se Siente",
+    "src": "/assets/rounds/round-03.mp3"
+  },
+  {
+    "number": 4,
+    "name": "TikTok viral",
+    "track": "Fumaratto - Me Provocas",
+    "src": "/assets/rounds/round-04.mp3"
+  },
+  {
+    "number": 5,
+    "name": "Se prendió esto",
+    "track": "Vamo a Jugar Al Goloso",
+    "src": "/assets/rounds/round-05.mp3"
+  },
+  {
+    "number": 6,
+    "name": "Noche de guaracha",
+    "track": "Techno Syndrome (Mortal Kombat)",
+    "src": "/assets/rounds/round-06.mp3"
+  },
+  {
+    "number": 7,
+    "name": "Caos absoluto",
+    "track": "Epa Colombia con las Maricas de Farra",
+    "src": "/assets/rounds/round-07.mp3"
+  },
+  {
+    "number": 8,
+    "name": "La última rumba",
+    "track": "PACK FREE TNT GUARATECH GUARACHA",
+    "src": "/assets/rounds/round-08.mp3"
+  }
+]
