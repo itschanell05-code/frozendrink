@@ -4,8 +4,8 @@
  const now=()=>performance.now();
  function close(){if(ws){const old=ws;ws=null;old.onclose=null;old.close();}ready=false;mode='http';}
  function set(s,h){hooks=h;if(!s){close();session=null;return;}if(!session||session.token!==s.token){close();session={...s};seq=0;clock=0;rtt=100;jitter=0;lastPose=0;retryAt=0;retries=0;}if(!ws&&now()>=retryAt)connect();}
- function send(m){if(!ws||ws.readyState!==1||ws.bufferedAmount>16384)return false;ws.send(JSON.stringify(m));return true;}
- function connect(){if(!session||typeof WebSocket!=='function')return;let socket;try{socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/realtime');}catch{retryAt=now()+4000;return;}ws=socket;lastPacket=now();
+ function send(m){if(!ws||ws.readyState!==1||ws.bufferedAmount>16384)return false;try{ws.send(JSON.stringify(m));return true;}catch{return false;}}
+ function connect(){if(!session||typeof WebSocket!=='function'){retryAt=now()+10000;return;}let socket;try{socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/realtime');}catch{retryAt=now()+4000;return;}ws=socket;lastPacket=now();
  socket.onopen=()=>{if(ws===socket)send({type:'auth',...session});};
  socket.onmessage=e=>{if(ws!==socket)return;let m;try{m=JSON.parse(e.data);}catch{return;}lastPacket=now();
  if(m.type==='ready'){ready=true;mode='ws';retries=0;hooks?.state(m.room);ping();}
