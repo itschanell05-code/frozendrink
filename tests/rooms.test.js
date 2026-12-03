@@ -70,3 +70,30 @@ test('V0.8: anfitriona elige inicio y cantidad, transición automática y cierre
  action('settings',{...a,start:6,count:2});action('ready',{...a,ready:true});action('ready',{...b,ready:true});const result=action('start',a).room;assert.equal(result.game.round,6);assert.equal(result.game.track,'Techno Syndrome (Mortal Kombat)');
  const r=rooms.get(a.code);r.game.ends=Date.now()-1;tick();assert.equal(r.phase,'intermission');assert.equal(r.history.length,1);r.game.nextRoundAt=Date.now()-1;tick();assert.equal(r.game.round,7);assert.equal(r.phase,'playing');r.game.ends=Date.now()-1;tick();assert.equal(r.phase,'finished');assert.equal(r.history.length,2);rooms.clear();
 });
+
+test('V0.9: marketing proximity, timed dance, viral reward and no repeated beat',()=>{
+ const m=require('../marketing.js'),a=create('solo');action('select',{...a,role:'marketing'});action('ready',{...a,ready:true});action('start',a);
+ const r=rooms.get(a.code),g=r.game,p=r.players.find(x=>x.token===a.token);g.starts=Date.now()-1;const n=Date.now();
+ p.pos.x=0;p.pos.z=0;assert.throws(()=>m.interact(r,p,{kind:'dance'},n),/Acércate/);
+ Object.assign(p.pos,m.cfg.studio);m.interact(r,p,{kind:'dance'},n);const c=g.marketing.challenge;
+ m.interact(r,p,{kind:'beat',index:0,key:c.keys[0]},n);assert.equal(c.index,0);
+ for(let i=0;i<c.keys.length;i++){m.interact(r,p,{kind:'beat',index:i,key:c.keys[i]},c.start+i*c.beat);if(i===0)m.interact(r,p,{kind:'beat',index:0,key:c.keys[0]},c.start);}
+ assert.equal(g.marketing.challenge,null);assert.equal(g.marketing.viral,1);assert.ok(g.marketing.views>0&&g.bonusQueue>0);rooms.clear();
+});
+test('V0.9: round six breakdown and physical repair',()=>{
+ const m=require('../marketing.js'),a=create();action('settings',{...a,start:6,count:1});action('ready',{...a,ready:true});action('start',a);
+ const r=rooms.get(a.code),g=r.game,p=r.players.find(x=>x.token===a.token),k=require('../kitchen.js');g.starts=Date.now()-1;g.nextEvent=Date.now()-1;
+ m.tick(r,Date.now(),()=>{});const i=g.broken.indexOf(true);assert.ok(i>=0);assert.equal(g.theme.patience,78);assert.throws(()=>action('kitchen',{...a,kind:'repair',station:'machine'+((i+1)%8)}),/Acércate|averiada/);
+ const s=k.config.stations.find(x=>x.id==='machine'+i);Object.assign(p.pos,{x:s.x,z:s.z});action('kitchen',{...a,kind:'repair',station:s.id});assert.equal(g.broken[i],false);rooms.clear();
+});
+test('V0.9: routes connect all kitchen and service targets without collisions',()=>{
+ const b=require('../bots.js'),k=require('../kitchen.js'),s=require('../service.js'),m=require('../marketing.js');
+ const targets=[...k.config.stations,s.cfg.cashier,s.cfg.pickup,...s.cfg.tables.map(t=>({x:t.serviceX,z:t.serviceZ})),m.cfg.studio];
+ for(const from of targets)for(const to of targets){const route=b.route(from,to);assert.ok(route.length>0);let prev=from;for(const p of route){assert.ok(b.line(prev,p));prev=p;}}
+});
+test('V0.9: bots complete a physical order with navigation',()=>{
+ const b=require('../bots.js'),k=require('../kitchen.js'),s=require('../service.js'),a=create('solo');action('select',{...a,role:'marketing'});action('ready',{...a,ready:true});action('start',a);
+ const r=rooms.get(a.code),g=r.game,n=Date.now();g.starts=n-1;g.ends=n+180000;const o={id:99,state:'cashier',size:'Mediano',flavor:'Blue Frozen',drink:'Curaçao azul',toppings:['Gomitas'],deadline:n+150000};g.orders.push(o);s.newCustomer(g,o,n-3000);
+ for(let t=n;t<n+100000&&g.served===0;t+=50){for(const p of r.players.filter(x=>x.bot))b.tick(r,p,t,.05);k.tick(r,t);s.tick(r,t);}
+ assert.equal(g.served,1);assert.ok(g.prepared===1);rooms.clear();
+});
