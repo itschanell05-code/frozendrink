@@ -12,7 +12,7 @@
    if(!o){const free=g.orders.find(o=>o.state==='cook'&&!o.cook);if(!free)return ui('cook-wait','Espera una comanda de caja','La cajera debe cobrar primero. Cuando llegue un pedido libre, podrás elegirlo.','.fd-ticket-toggle',1,6);
     if(!expanded)return ui('cook-tab','Abre las comandas','Pulsa TAB o toca el encabezado de comandas, abajo a la derecha.','.fd-ticket-toggle',1,6,'TAB');
     return ui('cook-claim','Escoge una comanda','Pulsa Elegir en un pedido libre. Lee su tamaño, sabor, bebida y toppings.','.fd-work [data-claim]:not(:disabled)',1,6,'CLIC');}
-   if(v.task)return ui('cook-task','Deja terminar la preparación','Permanece junto a la estación hasta que termine. No vuelvas a servir todavía.',null, v.task.kind==='machine'?3:v.task.kind==='drink'?4:5,6);
+   if(v.task)return ui('cook-task','Deja terminar la preparación','Permanece junto a la estación hasta que termine. No vuelvas a servir todavía.',null, v.task.kind==='pour'?3:v.task.kind==='drink'?4:5,6);
    const bad=v.overflow||(v.size&&v.size!==o.size)||(v.flavor&&v.flavor!==o.flavor)||(v.drink&&v.drink!==o.drink)||(v.toppings||[]).some(t=>!o.toppings.includes(t));
    if(bad)return go('cook-trash',find('trash'),'Corrige el vaso','Sigue la señal hasta la papelera y pulsa Q o E para descartar la preparación. Después elige otra comanda.','.fd-kitchen [data-use]',1,6,'Q');
    if(!v.size)return go('cook-cup',find('cups'),'Recoge un vaso '+o.size,'Acércate al dispensador. Selecciona '+o.size+' con el botón o la tecla '+(k.sizes.indexOf(o.size)+1)+'.','.fd-kitchen [data-value="'+o.size+'"]',2,6,String(k.sizes.indexOf(o.size)+1));
@@ -44,7 +44,7 @@
   }
   if(p.role==='marketing'){
    const s=cfg.marketing,u=g.marketing?.sessions?.[p.id],c=u?.challenge;
-   if(c?.kind==='comment')return ui('mkt-comment','Responde el comentario','Lee la pregunta y selecciona la respuesta correcta.','.fd-marketing [data-answer]',2,3,'CLIC');
+   if(c?.kind==='comment')return ui('mkt-comment','Responde el comentario','Lee la pregunta y selecciona la respuesta correcta.','.fd-marketing .fd-comment',2,3,'CLIC');
    if(c)return ui('mkt-rhythm','Sigue el ritmo','Pulsa la flecha indicada cuando llegue a la zona central. También puedes usar WASD o los botones de pantalla.',null,2,3,'↑ ↓ ← →');
    if(u?.next>now)return ui('mkt-cool','Contenido publicado','Espera la recarga del estudio. Las vistas y las promociones ayudan a atraer clientes.',null,3,3);
    const photo=g.orders.some(o=>o.state==='waiter'&&o.cup);
