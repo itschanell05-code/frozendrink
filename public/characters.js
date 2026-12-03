@@ -18,7 +18,7 @@ export function preview(host,file){
  const floor=new THREE.Mesh(new THREE.CylinderGeometry(.63,.70,.075,64),new THREE.MeshStandardMaterial({color:0xffe0f0,roughness:.45,metalness:.1}));floor.position.y=-.045;scene.add(floor);
  let dead=false,frame,display,firstResize=true,elapsed=0;
  const clock=new THREE.Clock();
- function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(firstResize){firstResize=false;camera.position.set(0,1.05,Math.max(3.85,2.05/Math.max(.38,camera.aspect)));controls.update();}}
+ function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(firstResize){firstResize=false;camera.position.set(0,1.05,Math.max(3.85,2.05/Math.max(.38,camera.aspect)));controls.update();}else if(camera.aspect<.65){const min=2.05/Math.max(.38,camera.aspect);const dir=camera.position.clone().sub(controls.target);if(dir.length()<min){camera.position.copy(controls.target).add(dir.setLength(min));controls.update();}}}
  const ro=new ResizeObserver(resize);ro.observe(host);resize();
  function put(model){
   const b=new THREE.Box3().setFromObject(model),s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());
