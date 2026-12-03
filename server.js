@@ -1,6 +1,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.join(__dirname,'public'),rooms=new Map();
 const layout=require('./public/shop-layout.json');
+const {advance}=require('./public/motion.js');
 const roles={cook:2,waiter:1,cashier:1,marketing:1},chars=['luna','monie','tifa','trixie','guest'];
 const flavors=['Mango Explosivo','Strawberry Deluxe','Blue Frozen','Green Poison','Purple Fantasy','Tropical Kiss','Pink Chanel','Coco Paradise'];
 const toppings=['Gomitas','Cerezas','Cintas ácidas','Chamoy y Tajín','Perlas explosivas'];
@@ -11,26 +12,17 @@ function add(r,name,bot=false){if(r.players.length>=5)throw err('La sala está l
 function fill(r){while(r.players.length<4||Object.keys(roles).some(k=>!r.players.some(p=>p.role===k)))add(r,'Bot '+(r.players.filter(p=>p.bot).length+1),true);}
 function authenticate(data){const r=rooms.get(String(data.code||'').toUpperCase());if(!r)throw err('La sala no existe o se cerró.',404);const p=r.players.find(p=>p.token===data.token&&!p.bot);if(!p)throw err('Sesión inválida.',403);p.seen=Date.now();r.updated=Date.now();return [r,p];}
 function makeOrder(g){if(g.orders.length>=16){g.lost++;return;}const n=g.seq++;const i=Math.floor(Math.random()*flavors.length);g.orders.push({id:n,flavor:flavors[i],size:['Pequeño','Mediano','Grande'][Math.floor(Math.random()*3)],toppings:[...toppings].sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*3)),state:'cashier',deadline:Date.now()+65000});}
-function blocked(x,z){
- const b=layout.bounds,rad=.28;
- return x<b.minX+rad||x>b.maxX-rad||z<b.minZ+rad||z>b.maxZ-rad||layout.obstacles.some(o=>Math.abs(x-o.x)<o.w/2+rad&&Math.abs(z-o.z)<o.d/2+rad);
-}
-function movePlayer(p,dx,dz,run,dt){
- if(!p.pos)return;const len=Math.hypot(dx,dz);if(len<.001){p.pos.moving=false;return;}dx/=Math.max(1,len);dz/=Math.max(1,len);
- const speed=run?4.6:3.1, x=p.pos.x+dx*speed*dt,z=p.pos.z+dz*speed*dt;
- let moved=false;if(!blocked(x,p.pos.z)){p.pos.x=x;moved=true;}if(!blocked(p.pos.x,z)){p.pos.z=z;moved=true;}
- p.pos.yaw=Math.atan2(dx,dz);p.pos.moving=moved;p.pos.run=Boolean(run);
-}
+function movePlayer(p,dx,dz,run,dt){if(p.pos)advance(p.pos,{x:dx,z:dz,run},dt,layout);}
 function updatePositions(r,now){
  const g=r.game,dt=Math.min(.25,Math.max(0,(now-(g.lastMotion||now))/1000));g.lastMotion=now;
  for(const p of r.players){
   if(!p.pos)continue;
   if(now<g.starts){p.pos.moving=false;continue;}
-  if(p.bot){const goals=layout.spawns[p.role],base=goals[p.role==='cook'&&r.players.filter(x=>x.role==='cook').indexOf(p)>0?1:0]||goals[0];const tx=base[0]+Math.sin(now/2100+p.pos.seed)*.75,tz=base[1]+Math.cos(now/2600+p.pos.seed)*.45;const dx=tx-p.pos.x,dz=tz-p.pos.z;if(Math.hypot(dx,dz)>.18)movePlayer(p,dx,dz,false,dt);else p.pos.moving=false;}
-  else {const input=p.input;if(input&&now-input.at<650)movePlayer(p,input.x,input.z,input.run,dt);else p.pos.moving=false;}
+  if(p.bot){const goals=layout.spawns[p.role],base=goals[p.role==='cook'&&r.players.filter(x=>x.role==='cook').indexOf(p)>0?1:0]||goals[0];const tx=base[0]+Math.sin(now/2100+p.pos.seed)*.75,tz=base[1]+Math.cos(now/2600+p.pos.seed)*.45;const dx=tx-p.pos.x,dz=tz-p.pos.z;if(Math.hypot(dx,dz)>.18)movePlayer(p,dx,dz,false,dt);else movePlayer(p,0,0,false,dt);}
+  else {const input=p.input;if(input&&now-input.at<450)movePlayer(p,input.x,input.z,input.run,dt);else movePlayer(p,0,0,false,dt);}
  }
 }
-function start(r){if(r.phase!=='lobby')throw err('La partida ya empezó.');if(r.players.some(p=>!p.ready))throw err('Todas deben estar listas.');fill(r);const c=counts(r);const interval=c.cook===2?2600:4000;const now=Date.now(),used={};for(const p of r.players){const i=used[p.role]||0;used[p.role]=i+1;const pos=layout.spawns[p.role][i]||layout.spawns[p.role][0];p.pos={x:pos[0],z:pos[1],yaw:0,moving:false,run:false,seed:Math.random()*6};p.input=null;}r.phase='playing';r.game={round:1,introAt:now,ends:now+15000+180000,starts:now+15000,lastMotion:now,interval,next:now+15000,seq:1,orders:[],served:0,lost:0,score:0,views:0,nextPromo:0,goal:c.cook===2?34:22,botNext:{}};}
+function start(r){if(r.phase!=='lobby')throw err('La partida ya empezó.');if(r.players.some(p=>!p.ready))throw err('Todas deben estar listas.');fill(r);const c=counts(r);const interval=c.cook===2?2600:4000;const now=Date.now(),used={};for(const p of r.players){const i=used[p.role]||0;used[p.role]=i+1;const pos=layout.spawns[p.role][i]||layout.spawns[p.role][0];p.pos={x:pos[0],z:pos[1],yaw:0,vx:0,vz:0,speed:0,moving:false,run:false,seed:Math.random()*6};p.input=null;}r.phase='playing';r.game={round:1,introAt:now,ends:now+15000+180000,starts:now+15000,lastMotion:now,interval,next:now+15000,seq:1,orders:[],served:0,lost:0,score:0,views:0,nextPromo:0,goal:c.cook===2?34:22,botNext:{}};}
 function work(r,p,id){const g=r.game;if(r.phase!=='playing'||Date.now()<g.starts)throw err('La ronda no está activa.');if(p.role==='marketing'){if(Date.now()<g.nextPromo)throw err('La promoción se está recargando.');g.nextPromo=Date.now()+12000;g.views+=250;g.score+=25;makeOrder(g);return;}const o=g.orders.find(o=>o.id===Number(id));if(!o||o.state!==p.role)throw err('Este pedido ya cambió de estado.');if(p.role==='cashier')o.state='cook';else if(p.role==='cook')o.state='waiter';else if(p.role==='waiter'){g.orders=g.orders.filter(x=>x!==o);g.served++;g.score+=100;}}
 function tick(){const now=Date.now();for(const [k,r] of rooms){if(now-r.updated>30*60*1000){rooms.delete(k);continue;}if(r.phase!=='playing')continue;const g=r.game;if(now>=g.ends){r.phase='finished';continue;}updatePositions(r,now);if(now<g.starts)continue;if(now>=g.next){makeOrder(g);g.next=now+g.interval;}g.orders=g.orders.filter(o=>{if(now<o.deadline)return true;g.lost++;return false;});for(const p of r.players.filter(p=>p.bot)){if(now<(g.botNext[p.id]||0))continue;g.botNext[p.id]=now+(p.role==='marketing'?14000:p.role==='cook'?3600:2100);const o=g.orders.find(o=>o.state===p.role);try{if(p.role==='marketing'||o)work(r,p,o?.id);}catch{}}}}
 const timer=setInterval(tick,50);timer.unref();
