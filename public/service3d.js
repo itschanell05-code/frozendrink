@@ -34,12 +34,12 @@ export function createService(scene,host,cfg,kConfig,send){
  function update(next,avatars,now,active,fpCamera=null){
   room=next;const g=room.game,p=room.players.find(x=>x.id===room.you),pos=avatars.get(room.you)?.root.position;
   const queued=g.customers.filter(c=>c.state==='queue'||c.state==='arriving');
-  for(const c of g.customers){let a=people.get(c.id);if(!a){a=person(c.id);people.set(c.id,a);scene.add(a.root);}const dt=(now-c.at)/1000,idx=Math.max(0,queued.findIndex(q=>q.id===c.id)),q=v(5.5+Math.floor(idx/5)*.85,0,2.85+idx%5*.80),entrance=v(4.8,0,7.7),s=cfg.tables.find(t=>t.id===c.table);
+  for(const c of g.customers){let a=people.get(c.id);if(!a){a=person(c.id);people.set(c.id,a);scene.add(a.root);}const dt=(now-c.at)/1000,idx=Math.max(0,queued.findIndex(q=>q.id===c.id)),q=v(5.5+Math.floor(idx/8)*.75,0,2.1+idx%8*.92),entrance=v(4.8,0,11.7),s=cfg.tables.find(t=>t.id===c.table);
    const seat=s?v(s.x+.92,.0,s.z):q,service=s?v(s.serviceX,0,s.serviceZ):q;let dest=q;
    if(c.state==='arriving')dest=path([entrance,v(4.8,0,3.2),q],dt/2.4);
-   else if(c.state==='seating')dest=path([v(5.5,0,2.85),v(.1,0,3.45),v(.1,0,service.z),service,seat],dt/3.2);
+   else if(c.state==='seating')dest=path([v(5.5,0,2.1),v(.55,0,3.65),v(.55,0,service.z),service,seat],dt/3.2);
    else if(c.state==='seated'||c.state==='drinking')dest=seat;
-   else if(c.state==='leaving')dest=path([seat,service,v(.1,0,service.z),v(.1,0,7.2),entrance],dt/3.2);
+   else if(c.state==='leaving')dest=path([seat,service,v(.55,0,service.z),v(.55,0,11.1),entrance],dt/3.2);
    const dx=dest.x-a.root.position.x,dz=dest.z-a.root.position.z,walking=['arriving','seating','leaving'].includes(c.state);
    if(walking&&Math.hypot(dx,dz)>.025)a.root.rotation.y=Math.atan2(dx,dz);else if(c.state==='seated'||c.state==='drinking')a.root.rotation.y=-Math.PI/2;
    a.root.position.copy(dest);const seated=c.state==='seated'||c.state==='drinking';a.root.position.y=seated?-.22:0;
@@ -49,18 +49,18 @@ export function createService(scene,host,cfg,kConfig,send){
   for(const t of g.tables){const s=cfg.tables.find(x=>x.id===t.id);if(t.state==='dirty'&&!dirty.has(t.id)){const o=cup(0xe9b5d0);o.position.set(s.x+.18,.86,s.z);o.rotation.z=.7;scene.add(o);dirty.set(t.id,o);}else if(t.state!=='dirty'&&dirty.has(t.id)){dispose(dirty.get(t.id));dirty.delete(t.id);}}
   for(const player of room.players){if(!player.delivery)continue;const a=avatars.get(player.id);if(!a)continue;let o=held.get(player.id);if(!o){o=cup(kConfig.colors[kConfig.flavors.indexOf(player.delivery.cup.flavor)]||'#f58abd');held.set(player.id,o);scene.add(o);}const bone=a.model.getObjectByName('hand1');if(bone){bone.updateWorldMatrix(true,false);bone.getWorldPosition(o.position);o.position.y-=.035;}else o.position.copy(a.root.position).add(v(.2,.8,.1));if(fpCamera&&player.id===room.you)o.position.set(.32,-.38,-.70).applyMatrix4(fpCamera.matrixWorld);}
   for(const [id,o] of held)if(!room.players.some(p=>p.id===id&&p.delivery)){dispose(o);held.delete(id);}
-  panel.hidden=!active||!['cashier','waiter'].includes(p?.role);ring.visible=false;if(panel.hidden||!pos)return;
+  panel.classList.toggle('fd-cashier',p?.role==='cashier');panel.hidden=!active||!['cashier','waiter'].includes(p?.role);ring.visible=false;if(panel.hidden||!pos)return;
   mode='';table=null;selectedOrder=null;let target=null;
   if(p.role==='cashier'){mode='cash';selectedOrder=g.orders.find(o=>o.state==='cashier'&&o.arrives<=now);target=cfg.cashier;}
   else if(p.delivery){mode='deliver';table=cfg.tables.find(t=>t.id===p.delivery.table);if(table)target={x:table.serviceX,z:table.serviceZ,reach:1.35};}
   else {selectedOrder=g.orders.find(o=>o.state==='waiter');const dirtyTable=g.tables.find(t=>t.state==='dirty');if(dirtyTable){mode='clean';table=cfg.tables.find(t=>t.id===dirtyTable.id);target={x:table.serviceX,z:table.serviceZ,reach:1.35};}else if(selectedOrder){mode='pickup';target=cfg.pickup;}}
   near=!!target&&Math.hypot(pos.x-target.x,pos.z-target.z)<=target.reach+.12;ring.visible=!!target;if(target)ring.position.set(target.x,.045,target.z);
-  const key=JSON.stringify([mode,selectedOrder?.id,table?.id,near,p.delivery?.orderId,g.tables.map(t=>t.state)]);if(key===lastKey)return;lastKey=key;
+  const key=JSON.stringify([mode,selectedOrder?.id,table?.id,near,p.delivery?.orderId,g.upgrades?.autoChange]);if(key===lastKey)return;lastKey=key;
   let html='<strong>'+({cash:'Caja registradora',deliver:'Entrega · Mesa '+table?.id,clean:'Limpiar mesa '+table?.id,pickup:'Mostrador de entrega'}[mode]||'Servicio Frozen')+'</strong><small>'+(near?'Estás en la estación':'Sigue el círculo azul')+'</small>';
-  if(mode==='cash'&&selectedOrder){const o=selectedOrder;html+='<small>#'+o.id+' · '+esc(o.flavor)+' · '+money(o.price)+'</small><small>'+(o.method==='cash'?'Efectivo recibido: '+money(o.tender):'Pago con tarjeta')+'</small>';if(o.method==='cash'&&!g.upgrades?.autoChange)html+='<input type="number" min="0" inputmode="numeric" placeholder="Cambio a devolver" '+(!near?'disabled':'')+'>';if(o.method==='cash'&&g.upgrades?.autoChange)html+='<small>Cambio calculado: '+money(o.tender-o.price)+'</small>';html+='<button '+(!near?'disabled':'')+'>'+(o.method==='cash'?(g.upgrades?.autoChange?'E · Cobro y cambio automático':'Confirmar cambio'):'E · Cobrar tarjeta')+'</button>';}
+  if(mode==='cash'&&selectedOrder){const o=selectedOrder;html+='<div class="fd-pos-order">#'+o.id+' · '+esc(o.flavor)+' · '+esc(o.size)+'</div><div class="fd-pos-money"><div><small>TOTAL A COBRAR</small><strong>'+money(o.price)+'</strong></div><div><small>'+(o.method==='cash'?'EFECTIVO RECIBIDO':'TARJETA')+'</small><strong>'+(o.method==='cash'?money(o.tender):'✓')+'</strong></div></div>';if(o.method==='cash'&&!g.upgrades?.autoChange)html+='<input type="number" min="0" inputmode="numeric" placeholder="Cambio a devolver" '+(!near?'disabled':'')+'>';if(o.method==='cash'&&g.upgrades?.autoChange)html+='<small>Cambio calculado: '+money(o.tender-o.price)+'</small>';html+='<button '+(!near?'disabled':'')+'>'+(o.method==='cash'?(g.upgrades?.autoChange?'E · Cobro y cambio automático':'Confirmar cambio'):'E · Cobrar tarjeta')+'</button>';}
   else if(mode==='deliver'||mode==='clean'||mode==='pickup')html+='<button '+(!near?'disabled':'')+'>'+({deliver:'E · Entregar granizado',clean:'E · Limpiar mesa',pickup:'E · Recoger granizado'}[mode])+'</button>';
   else html+='<small>Esperando clientes o pedidos listos.</small>';
-  panel.innerHTML=html;
+  const prior=panel.querySelector('input')?.value,oldId=panel.dataset.order;panel.innerHTML=html;panel.dataset.order=String(selectedOrder?.id||'');const inp=panel.querySelector('input');if(inp&&oldId===panel.dataset.order&&prior!==undefined)inp.value=prior;
  }
  return {update,use,destroy(){panel.remove();}};
 }
