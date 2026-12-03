@@ -1,8 +1,9 @@
 import * as T from 'three';
 import {buildShop} from './shop.js?v=110';
-import {createKitchen} from './kitchen3d.js?v=110';
-import {createService} from './service3d.js?v=110';
-import {createMarketing} from './marketing3d.js?v=110';
+import {createKitchen} from './kitchen3d.js?v=111';
+import {createService} from './service3d.js?v=111';
+import {createMarketing} from './marketing3d.js?v=111';
+import {createGuide} from './guide3d.js?v=111';
 import {createEffects} from './effects.js?v=110';
 import {makeCharacter} from './avatar-fallback.js?v=100rc1';
 import './motion.js?v=010';
@@ -26,7 +27,7 @@ export async function createGame(host,initial,onAction){
  const sun=new T.DirectionalLight(0xfff4ec,2.6);sun.position.set(9,19,13);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-24,right:20,top:20,bottom:-20,near:1,far:45});sun.shadow.normalBias=.045;sun.shadow.bias=-.0003;scene.add(sun);
  const fill=new T.DirectionalLight(0xf3e9ff,.70);fill.position.set(-8,10,-7);scene.add(fill);
  const ground=new T.Mesh(new T.PlaneGeometry(160,160),new T.MeshStandardMaterial({color:0xdcb6cd,roughness:.92}));ground.rotation.x=-Math.PI/2;ground.position.y=-.44;ground.receiveShadow=true;scene.add(ground);
- const shop=buildShop(scene,layout);const kitchen=createKitchen(scene,host,kConfig,d=>onAction(d));const service=createService(scene,host,serviceConfig,kConfig,d=>onAction(d));const marketing=createMarketing(scene,host,marketingConfig,d=>onAction(d));const effects=createEffects(host);const tint=new T.Color(initial.game.theme?.color||'#f3b5d7'),sunTint=new T.Color(initial.game.round===6?'#ff7c91':'#fff0e4'),fillTint=new T.Color(0xf3e9ff).lerp(tint,.16),keyTint=new T.Color(0xfff4ec).lerp(sunTint,.20);
+ const shop=buildShop(scene,layout);const kitchen=createKitchen(scene,host,kConfig,d=>onAction(d));const service=createService(scene,host,serviceConfig,kConfig,d=>onAction(d));const marketing=createMarketing(scene,host,marketingConfig,d=>onAction(d));const effects=createEffects(host);const guide=createGuide(scene,host,{kitchen:kConfig,service:serviceConfig,marketing:marketingConfig});const tint=new T.Color(initial.game.theme?.color||'#f3b5d7'),sunTint=new T.Color(initial.game.round===6?'#ff7c91':'#fff0e4'),fillTint=new T.Color(0xf3e9ff).lerp(tint,.16),keyTint=new T.Color(0xfff4ec).lerp(sunTint,.20);
  // Actual world-space order display: a live texture attached to the player's work station.
  const boardCanvas=document.createElement('canvas');boardCanvas.width=1536;boardCanvas.height=768;const boardCtx=boardCanvas.getContext('2d');boardCtx.scale(2,2);
  const boardTex=new T.CanvasTexture(boardCanvas);boardTex.colorSpace=T.SRGBColorSpace;boardTex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
@@ -149,13 +150,13 @@ export async function createGame(host,initial,onAction){
    const aim=v(-4+(p.x+4)*.43,0,2+(p.z-2)*.36),desired=v(aim.x,29*wide,aim.z+25*wide);
    camera.position.lerp(desired,first?1:1-Math.exp(-dt*3));target.lerp(aim,first?1:1-Math.exp(-dt*3));if(active&&g.round===6&&g.event?.type==='breakdown'&&now-g.event.at<750&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){const a=(1-(now-g.event.at)/750)*.12;camera.position.x+=Math.sin(t*31)*a;camera.position.z+=Math.cos(t*27)*a;}camera.lookAt(target);
   }
-  camera.updateMatrixWorld();kitchen.update(room,avatars,now,active,fp?camera:null);service.update(room,avatars,now,active,fp?camera:null);marketing.update(room,avatars,now,active);effects.update(room,avatars.get(room.you),now,active);
+  camera.updateMatrixWorld();kitchen.update(room,avatars,now,active,fp?camera:null);service.update(room,avatars,now,active,fp?camera:null);marketing.update(room,avatars,now,active);effects.update(room,avatars.get(room.you),now,active);guide.update(room,avatars.get(room.you)?.root.position,camera,now,active);
   for(const a of avatars.values()){
    const p=a.root.position.clone().add(v(0,1.94,0)).project(camera);a.tag.style.transform='translate(-50%,-50%) translate('+((p.x*.5+.5)*width)+'px,'+((-p.y*.5+.5)*height)+'px)';a.tag.hidden=(fp&&a.p.id===room.you)||elapsed<6||p.z>1||p.z< -1||Math.abs(p.x)>1||Math.abs(p.y)>1;
   }
   if(tiers[quality].shadow&&++shadowCounter%tiers[quality].shadow===0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);if(n-lastStats>1000){lastStats=n;const q=window.FrozenNet?.stats();meter.textContent=Math.round(1000/Math.max(1,frameMean))+' FPS · '+(q?.mode==='ws'?q.rtt+' ms':'HTTP')+' · '+tiers[quality].name+(automatic?' AUTO':'');meter.classList.toggle('fd-net-slow',n-lastSnapshot>800);meter.title=(n-lastSnapshot>800?'Reconectando: la imagen continúa localmente. ':'')+'Clic para cambiar calidad. Jitter: '+(q?.jitter||0)+' ms';}
  }
  update();
- return {update:reconcile,pushPoses,motion,destroy(){if(dead)return;dead=true;cancelAnimationFrame(frame);ro.disconnect();if(document.pointerLockElement===canvas)document.exitPointerLock();canvas.removeEventListener('pointerdown',pointerDown);window.removeEventListener('pointermove',pointerMove);window.removeEventListener('pointerup',pointerUp);window.removeEventListener('pointercancel',pointerUp);host.removeEventListener('pointerdown',unlockForUI,true);feedback.remove();viewButton.remove();reticle.remove();lookHint.remove();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);kitchen.destroy();service.destroy();marketing.destroy();effects.destroy();dispose(scene);renderer.domElement.removeEventListener('webglcontextlost',lost);renderer.domElement.removeEventListener('webglcontextrestored',restored);recovery.remove();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();meter.remove();overlay.remove();nameLayer.remove();touch.remove();}};
+ return {update:reconcile,pushPoses,motion,destroy(){if(dead)return;dead=true;cancelAnimationFrame(frame);ro.disconnect();if(document.pointerLockElement===canvas)document.exitPointerLock();canvas.removeEventListener('pointerdown',pointerDown);window.removeEventListener('pointermove',pointerMove);window.removeEventListener('pointerup',pointerUp);window.removeEventListener('pointercancel',pointerUp);host.removeEventListener('pointerdown',unlockForUI,true);feedback.remove();viewButton.remove();reticle.remove();lookHint.remove();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);guide.destroy();kitchen.destroy();service.destroy();marketing.destroy();effects.destroy();dispose(scene);renderer.domElement.removeEventListener('webglcontextlost',lost);renderer.domElement.removeEventListener('webglcontextrestored',restored);recovery.remove();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();meter.remove();overlay.remove();nameLayer.remove();touch.remove();}};
 }
 function dispose(root){const gs=new Set(),ms=new Set(),ts=new Set();root.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){ms.add(m);for(const val of Object.values(m))if(val?.isTexture)ts.add(val);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
