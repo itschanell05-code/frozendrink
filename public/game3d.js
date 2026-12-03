@@ -1,9 +1,9 @@
 import * as T from 'three';
-import {buildShop} from './shop.js?v=101';
-import {createKitchen} from './kitchen3d.js?v=101';
-import {createService} from './service3d.js?v=101';
-import {createMarketing} from './marketing3d.js?v=100rc1';
-import {createEffects} from './effects.js?v=090';
+import {buildShop} from './shop.js?v=110';
+import {createKitchen} from './kitchen3d.js?v=110';
+import {createService} from './service3d.js?v=110';
+import {createMarketing} from './marketing3d.js?v=110';
+import {createEffects} from './effects.js?v=110';
 import {makeCharacter} from './avatar-fallback.js?v=100rc1';
 import './motion.js?v=010';
 import './snapshots.js?v=100rc1';
@@ -16,7 +16,7 @@ const roleNames={cook:'Cocinera',waiter:'Mesera',cashier:'Cajera',marketing:'Mar
 const clamp=T.MathUtils.clamp, smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 export async function createGame(host,initial,onAction){
- const [layout,kConfig,serviceConfig,marketingConfig]=await Promise.all(['/shop-layout.json?v=060','/kitchen-config.json?v=070','/service-config.json?v=080','/marketing-config.json?v=090'].map(async url=>{const r=await fetch(url);if(!r.ok)throw Error('No se pudo cargar '+url);return r.json();}));
+ const [layout,kConfig,serviceConfig,marketingConfig]=await Promise.all(['/shop-layout.json?v=110','/kitchen-config.json?v=110','/service-config.json?v=110','/marketing-config.json?v=110'].map(async url=>{const r=await fetch(url);if(!r.ok)throw Error('No se pudo cargar '+url);return r.json();}));
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  host.prepend(renderer.domElement);renderer.domElement.setAttribute('aria-label','Establecimiento FrozenDrink en tres dimensiones');
@@ -36,7 +36,7 @@ export async function createGame(host,initial,onAction){
   const self=room.players.find(p=>p.id===room.you),station=layout.stations.find(s=>s.role===self?.role);if(!station){board.visible=false;return;}
   board.visible=room.phase==='playing'&&now>=room.game.starts;
   const orders=room.game.orders.filter(o=>o.state===self.role&&(!o.cook||o.cook===self.id)),first=orders.find(o=>o.id===self.prep?.orderId)||orders[0],second=orders.find(o=>o!==first),remaining=first?Math.max(0,Math.ceil((first.deadline-now)/1000)):0;
-  board.position.set(station.x,2.75,station.z);
+  board.position.set(station.x,2.75,station.z);board.visible=board.visible&&self.role!=='cashier';
   const key=JSON.stringify([self.role,first,second,remaining,orders.length,Math.ceil(Math.max(0,room.game.nextPromo-now)/1000)]);if(key===boardKey)return;boardKey=key;
   const c=boardCtx;c.clearRect(0,0,768,384);c.fillStyle='#301729ed';c.beginPath();c.roundRect(12,12,744,360,36);c.fill();c.strokeStyle='#ffc4e3';c.lineWidth=5;c.stroke();
   c.fillStyle='#ff9fd2';c.font='bold 27px Arial';c.fillText(station.label.toUpperCase(),38,57,692);
@@ -140,12 +140,12 @@ export async function createGame(host,initial,onAction){
    }
    const angle=Math.atan2(Math.sin(pose.yaw-a.root.rotation.y),Math.cos(pose.yaw-a.root.rotation.y));a.root.rotation.y+=angle*(1-Math.exp(-dt*14));
    const voiceLevel=window.FrozenVoice?.level(a.p.id)||0;const gesture=active&&a.p.emote?.until>now?a.p.emote.kind:null;const work=active?a.p.prep?.task?.kind:null;a.tag.classList.toggle('fd-speaking',voiceLevel>.075);
-   a.centered.visible=!(self&&fp);a.ring.visible=!(self&&fp);a.character.animate(t+a.phase,active&&pose.moving,pose.run,active?(pose.speed||0):0,Boolean(a.p.prep?.size||a.p.delivery),active&&g.marketing?.challenge?.owner===a.p.id&&['dance','live'].includes(g.marketing.challenge.kind),{voice:voiceLevel,gesture,work});a.ring.material.opacity=self?.85:.35;
+   a.centered.visible=!(self&&fp);a.ring.visible=!(self&&fp);a.character.animate(t+a.phase,active&&pose.moving,pose.run,active?(pose.speed||0):0,Boolean(a.p.prep?.size||a.p.delivery),active&&['dance','live'].includes(g.marketing?.sessions?.[a.p.id]?.challenge?.kind),{voice:voiceLevel,gesture,work});a.ring.material.opacity=self?.85:.35;
   }
   if(elapsed<15&&room.phase==='playing'){if(camera.fov!==43){camera.fov=43;camera.updateProjectionMatrix();}cinematic(elapsed);}else if(fp){const a=avatars.get(room.you),p=a?.root.position||v(0,0,0);if(camera.fov!==72){camera.fov=72;camera.updateProjectionMatrix();}camera.position.set(p.x,1.52,p.z);target.set(p.x+Math.sin(lookYaw)*Math.cos(lookPitch),1.52+Math.sin(lookPitch),p.z+Math.cos(lookYaw)*Math.cos(lookPitch));camera.lookAt(target);selected=true;viewChanged=true;overlay.classList.remove('visible');}else{if(camera.fov!==43){camera.fov=43;camera.updateProjectionMatrix();}
    const first=!selected||viewChanged;selected=true;viewChanged=false;overlay.classList.toggle('visible',elapsed<15.8&&room.phase==='playing');if(elapsed<15.8){overlay.querySelector('strong').textContent='¡ABRIMOS, REINAS!';overlay.querySelector('small').textContent='';}
    const a=avatars.get(room.you),p=a?.root.position||v(0,0,0),wide=camera.aspect<1.1?1.25:1;
-   const aim=v(p.x*.28,0,p.z*.22),desired=v(aim.x,22*wide,aim.z+19*wide);
+   const aim=v(-4+(p.x+4)*.43,0,2+(p.z-2)*.36),desired=v(aim.x,29*wide,aim.z+25*wide);
    camera.position.lerp(desired,first?1:1-Math.exp(-dt*3));target.lerp(aim,first?1:1-Math.exp(-dt*3));if(active&&g.round===6&&g.event?.type==='breakdown'&&now-g.event.at<750&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){const a=(1-(now-g.event.at)/750)*.12;camera.position.x+=Math.sin(t*31)*a;camera.position.z+=Math.cos(t*27)*a;}camera.lookAt(target);
   }
   camera.updateMatrixWorld();kitchen.update(room,avatars,now,active,fp?camera:null);service.update(room,avatars,now,active,fp?camera:null);marketing.update(room,avatars,now,active);effects.update(room,avatars.get(room.you),now,active);
