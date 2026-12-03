@@ -1,0 +1,15 @@
+(function(){
+const money=n=>'$'+Math.round(Number(n)||0).toLocaleString('es-CO');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.frozenEconomyPanel=function(room,p,now){
+ const g=room.game,e=room.economy;if(!e)return '';
+ const f=g.finance||{},row=e.lastRound||{},host=room.host===p.id;
+ if(room.phase==='intermission'||room.phase==='finished'){
+  const end=room.phase==='finished',remaining=Math.max(0,Math.ceil((g.nextRoundAt-now)/1000));
+  const totals=[['Ventas completadas',row.sales],['Propinas',row.tips],['Ingredientes y desperdicios',-row.costs],['Devoluciones (no son ventas)',row.refunds],['Bonus de meta',row.bonus],['Resultado de ronda',row.net]].map(([name,value])=>'<div><small>'+name+'</small><b>'+money(value)+'</b></div>').join('');
+  const cards=(room.upgradeCatalog||[]).map(item=>{const owned=e.purchased.includes(item.id),afford=e.balance>=item.price;return '<article class="fd-upgrade '+(owned?'owned':'')+'"><span class="fd-upgrade-icon">'+esc(item.icon)+'</span><strong>'+esc(item.name)+'</strong><small>'+esc(item.description)+'</small><div><b>'+money(item.price)+'</b><button type="button" data-upgrade="'+esc(item.id)+'" '+(owned||!afford||!host?'disabled':'')+'>'+(owned?'Adquirida':!host?'Solo anfitriona':afford?'Comprar':'Falta '+money(item.price-e.balance))+'</button></div></article>';}).join('');
+  return '<div class="fd-store"><div class="fd-store-head"><div><small>FROZEN BUSINESS CLUB</small><h2>'+(end?'Resultados de la jornada':'Tienda de mejoras')+'</h2><span>'+(end?'Tu negocio al cierre':'Ronda '+g.round+' terminada · '+remaining+' s para invertir')+'</span></div><div class="fd-budget"><small>FONDO DEL EQUIPO</small><strong>'+money(e.balance)+'</strong></div></div><div class="fd-finance-summary">'+totals+'</div>'+(end?'<div class="fd-final-totals"><strong>Balance acumulado</strong><span>Ingresos y bonus: '+money(e.revenue)+' · Propinas: '+money(e.tips)+'</span><span>Costes: '+money(e.costs)+' · Inversión: '+money(e.invested)+'</span><span>Mejoras adquiridas: '+e.purchased.length+' / 6</span><span>Entregas: '+room.history.reduce((sum,r)=>sum+r.served,0)+' · Puntos: '+room.history.reduce((sum,r)=>sum+r.score,0)+'</span></div>':'<div class="fd-upgrade-grid">'+cards+'</div>')+'<div class="fd-store-foot"><small>'+(end?'La siguiente jornada empieza con un fondo nuevo.':host?'Tus compras se aplican desde la próxima ronda.':'La anfitriona gestiona las compras. Todos comparten las mejoras.')+'</small>'+(host?'<button class="primary" data-action="'+(end?'reset':'nextRound')+'">'+(end?'Volver a la sala':'Continuar a la ronda '+(g.round+1))+'</button>':'<span>Esperando a la anfitriona…</span>')+'</div></div>';
+ }
+ return '<div class="fd-finance-live"><div><small>Fondo del equipo</small><b>'+money(e.balance)+'</b></div><div><small>Resultado provisional</small><b>'+money((f.sales||0)+(f.tips||0)-(f.costs||0))+'</b></div><div><small>Mejoras activas</small><b>'+e.purchased.length+'/6</b></div></div>';
+};
+})();
