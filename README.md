@@ -66,3 +66,9 @@ Los ocho MP3 originales subidos a la raíz se conectan mediante rutas de audio p
 - Calidad gráfica automática en tres niveles, resolución adaptativa, menos sombras, mallas simplificadas en partida (visor conserva detalle), matrices estáticas, escena reutilizada entre rondas, configuraciones cargadas en paralelo y panel FPS/RTT. La velocidad efectiva depende del equipo, red y servidor.
 - Referencias técnicas: https://www.gabrielgambetta.com/client-side-prediction-server-reconciliation.html ; https://www.gabrielgambetta.com/entity-interpolation.html ; https://gafferongames.com/post/snapshot_interpolation/ ; https://threejs.org/docs/pages/WebGLRenderer
 - Candidata a lanzamiento: validar en Render con varias jugadoras y redes reales; no hay garantía de 60 FPS ni eliminación total del lag. npm test para pruebas de lógica y transporte.
+
+## V1.0.1 — Clarity & Camera
+- En modo solitario se completan cinco puestos: una persona y cuatro bots, con dos cocineras. Los bots conservan navegación y acciones físicas. Se usa la dificultad correspondiente a dos cocineras.
+- Resolución de render nunca inferior a la resolución CSS de la ventana; calidad adaptativa controla sombras y supersampling. Texturas de carteles de 1536 px y menor saturación de las luces. No implica FPS garantizados en todos los equipos.
+- HUD de esquina: una comanda (la activa si existe), resumen de entregas/puntos/perdidos; TAB o el encabezado despliegan todas las comandas y datos de caja/economía. El panel de cocina aparece según contexto. La tienda entre rondas se mantiene.
+- C o botón de cámara alterna vista aérea y primera persona, con movimiento relativo a la mirada, ratón (clic en escenario, ESC libera), arrastre táctil y vaso visible en primer plano. La cámara no cambia colisiones ni autoridad de servidor. Pendiente validación visual y FPS en Render.
