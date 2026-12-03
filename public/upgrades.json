@@ -1,0 +1,50 @@
+[
+  {
+    "id": "turbo",
+    "name": "Máquinas turbo",
+    "icon": "⚡",
+    "price": 120000,
+    "description": "25 % menos tiempo de preparación",
+    "effect": "pour"
+  },
+  {
+    "id": "storage",
+    "name": "Nevera ampliada",
+    "icon": "❄",
+    "price": 90000,
+    "description": "10 porciones por máquina en vez de 6",
+    "effect": "stock"
+  },
+  {
+    "id": "shoes",
+    "name": "Zapatos profesionales",
+    "icon": "↗",
+    "price": 65000,
+    "description": "20 % más velocidad para todo el equipo",
+    "effect": "speed"
+  },
+  {
+    "id": "studio",
+    "name": "Estudio profesional",
+    "icon": "★",
+    "price": 150000,
+    "description": "50 % más alcance en Marketing",
+    "effect": "views"
+  },
+  {
+    "id": "comfort",
+    "name": "Mesas premium",
+    "icon": "♥",
+    "price": 100000,
+    "description": "15 segundos más de paciencia y mejores propinas",
+    "effect": "patience"
+  },
+  {
+    "id": "pos",
+    "name": "Caja inteligente",
+    "icon": "▣",
+    "price": 180000,
+    "description": "Cambio automático en efectivo, sin perder la interacción",
+    "effect": "checkout"
+  }
+]
