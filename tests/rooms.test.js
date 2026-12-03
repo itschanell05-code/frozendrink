@@ -119,3 +119,29 @@ test('V0.10: turbo, storage, studio, comfort and smart checkout',()=>{
  g.starts=Date.now()-1;const p=r.players.find(x=>x.token===a.token),o={id:99,state:'cook',size:'Grande',flavor:'Mango Explosivo',drink:'Smirnoff',toppings:[],deadline:Date.now()+90000};g.orders.push(o);k.claim(g,p,99);
  p.prep.size='Grande';const st=k.config.stations.find(x=>x.id==='machine0');Object.assign(p.pos,{x:st.x,z:st.z});k.interact(r,p,{station:st.id},Date.now());assert.equal(p.prep.task.end-p.prep.task.start,Math.round(1450*.75));assert.equal(g.stock[0],9);rooms.clear();
 });
+
+test('V0.11: authenticated voice signals are room scoped, acknowledged and ephemeral',()=>{
+ const a=create(),b=join(a,'B'),c=create(),solo=create('solo');
+ const aa=action('state',a).room.you,bb=action('state',b).room.you,cc=action('state',c).room.you;
+ const av=action('voice',{...a,kind:'join'}),bv=action('voice',{...b,kind:'join'}),cv=action('voice',{...c,kind:'join'});
+ assert.throws(()=>action('voice',{...solo,kind:'join'}),/multijugador/);
+ assert.throws(()=>action('voice',{...a,token:'wrong',kind:'poll',epoch:av.epoch}),/Sesión inválida/);
+ const signal={type:'offer',sdp:'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n'};
+ assert.equal(action('voice',{...a,kind:'signal',epoch:av.epoch,to:cc,toEpoch:cv.epoch,signal}).ok,false);
+ assert.equal(action('voice',{...a,kind:'signal',epoch:av.epoch,to:bb,toEpoch:bv.epoch,signal}).ok,true);
+ const pull=()=>action('voice',{...b,kind:'poll',epoch:bv.epoch,ack:0});
+ const first=pull();assert.equal(first.messages.length,1);assert.equal(first.messages[0].from,aa);assert.equal(pull().messages.length,1);
+ assert.equal(action('voice',{...b,kind:'poll',epoch:bv.epoch,ack:first.messages[0].seq}).messages.length,0);
+ assert.equal(action('voice',{...c,kind:'poll',epoch:cv.epoch,ack:0}).messages.length,0);
+ assert.ok(!JSON.stringify(action('state',a).room).includes('m=audio'));
+ const renewed=action('voice',{...a,kind:'join'});action('voice',{...a,kind:'leave',epoch:av.epoch});
+ assert.equal(action('voice',{...a,kind:'poll',epoch:renewed.epoch,ack:0}).epoch,renewed.epoch);
+ assert.throws(()=>action('voice',{...a,kind:'poll',epoch:av.epoch}),/vencida/);
+ const v=require('../voice.js'),r=rooms.get(a.code);v.prune(r,Date.now()+19000);assert.equal(r.voice.peers.size,0);rooms.clear();
+});
+test('V0.11: gestures are validated, synchronized and reset between rounds',()=>{
+ const a=create(),b=join(a,'B');assert.throws(()=>action('emote',{...a,kind:'wave'}),/activa/);action('ready',{...a,ready:true});action('ready',{...b,ready:true});action('start',a);
+ const r=rooms.get(a.code);r.game.starts=Date.now()-1;assert.throws(()=>action('emote',{...a,kind:'unknown'}),/inválido/);
+ action('emote',{...a,kind:'wave'});const room=action('state',b).room,p=room.players.find(p=>p.id===room.host);assert.equal(p.emote.kind,'wave');assert.equal(p.emote.until-p.emote.at,2800);assert.throws(()=>action('emote',{...a,kind:'cheer'}),/Espera/);
+ r.game.ends=Date.now()-1;tick();action('nextRound',a);tick();assert.equal(r.players[0].emote,null);rooms.clear();
+});
