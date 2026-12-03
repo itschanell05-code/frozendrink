@@ -34,3 +34,16 @@ body.fd-playing{overflow:hidden;overscroll-behavior:none}
 .fd-playing .fd-finished .fd-hud{width:min(420px,90vw);bottom:50%;right:50%;transform:translate(50%,50%)}.fd-playing .fd-finished .fd-work{text-align:center;padding:22px!important}
 @media(max-width:650px){.fd-playing .fd-gamebar{left:7px;right:7px;padding:7px;gap:5px}.fd-playing .fd-gamebar small{font-size:8px}.fd-playing .fd-gamebar #gameTitle{min-width:50px}.fd-playing .fd-hud{width:min(46vw,245px);right:6px;bottom:7px}.fd-playing .fd-work{padding:7px!important}.fd-playing .fd-work .scorebar{grid-template-columns:repeat(2,1fr)}.fd-playing .fd-work .orders{max-height:24vh}.fd-playing .fd-work .order{display:flex;flex-direction:column;align-items:flex-start}.fd-playing .fd-work .order button{align-self:stretch}.fd-playing .fd-controls{bottom:7px;left:7px;flex-direction:column;gap:4px;padding:5px;font-size:9px}}
 @media(pointer:coarse){.fd-playing .fd-controls{display:none}.fd-playing .fd-touch{bottom:14px}}
+
+/* Kitchen interaction panel */
+.fd-kitchen{position:absolute;left:14px;bottom:64px;z-index:6;width:min(300px,40vw);padding:13px 15px;background:linear-gradient(145deg,#321c30ec,#643755e8);color:#fff;border:1px solid #ffd0e080;border-radius:16px;box-shadow:0 7px 24px #371c3652;backdrop-filter:blur(12px);display:grid;gap:8px}
+.fd-kitchen[hidden],.fd-intro .fd-kitchen{display:none!important}
+.fd-kitchen strong{font-size:16px;color:#ffd5e9}.fd-kitchen small{color:#eec6df;font-size:11px;line-height:1.3}
+.fd-kitchen button{font:inherit;font-size:11px;text-align:left;border:1px solid #fff3;background:#ffffff15;color:white;border-radius:8px;padding:7px;cursor:pointer}
+.fd-kitchen button:hover,.fd-kitchen button:focus-visible{background:#e657a6;outline:1px solid white}
+.fd-kitchen .fd-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.fd-kitchen b{color:#ffb7d9}
+.fd-recipe{display:grid;gap:4px;background:#ffffff12;border:1px solid #9ce8c36b;border-radius:10px;padding:9px;margin:0 0 9px;font-size:11px;color:#f9e0ef}
+.fd-recipe strong{color:#a0f5cf;font-size:12px}.fd-recipe small{color:#ffcf85}.fd-playing .fd-work .order.fd-chosen{border-color:#9ce8c3;background:#7be1b51c}
+@media(max-width:650px){.fd-kitchen{left:7px;bottom:75px;width:44vw;padding:7px;gap:5px}.fd-kitchen strong{font-size:12px}.fd-kitchen button{font-size:9px;padding:5px}.fd-kitchen .fd-options{grid-template-columns:1fr;max-height:26vh;overflow:auto}.fd-recipe{font-size:9px;padding:6px}}
+@media(pointer:coarse){.fd-kitchen{bottom:110px}}
