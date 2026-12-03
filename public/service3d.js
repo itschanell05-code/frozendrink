@@ -36,10 +36,10 @@ export function createService(scene,host,cfg,kConfig,send){
   const queued=g.customers.filter(c=>c.state==='queue'||c.state==='arriving');
   for(const c of g.customers){let a=people.get(c.id);if(!a){a=person(c.id);people.set(c.id,a);scene.add(a.root);}const dt=(now-c.at)/1000,idx=Math.max(0,queued.findIndex(q=>q.id===c.id)),q=v(5.5+Math.floor(idx/8)*.75,0,2.1+idx%8*.92),entrance=v(4.8,0,11.7),s=cfg.tables.find(t=>t.id===c.table);
    const seat=s?v(s.x+.92,.0,s.z):q,service=s?v(s.serviceX,0,s.serviceZ):q;let dest=q;
-   if(c.state==='arriving')dest=path([entrance,v(4.8,0,3.2),q],dt/2.4);
-   else if(c.state==='seating')dest=path([v(5.5,0,2.1),v(.55,0,3.65),v(.55,0,service.z),service,seat],dt/3.2);
+   if(c.state==='arriving')dest=path([entrance,v(4.8,0,3.2),q],dt/3.2);
+   else if(c.state==='seating')dest=path([v(5.5,0,2.1),v(.55,0,3.65),v(.55,0,service.z),service,seat],dt/((c.travel||3200)/1000));
    else if(c.state==='seated'||c.state==='drinking')dest=seat;
-   else if(c.state==='leaving')dest=path([seat,service,v(.55,0,service.z),v(.55,0,11.1),entrance],dt/3.2);
+   else if(c.state==='leaving')dest=path([seat,service,v(.55,0,service.z),v(.55,0,11.1),entrance],dt/((c.travel||3200)/1000));
    const dx=dest.x-a.root.position.x,dz=dest.z-a.root.position.z,walking=['arriving','seating','leaving'].includes(c.state);
    if(walking&&Math.hypot(dx,dz)>.025)a.root.rotation.y=Math.atan2(dx,dz);else if(c.state==='seated'||c.state==='drinking')a.root.rotation.y=-Math.PI/2;
    a.root.position.copy(dest);const seated=c.state==='seated'||c.state==='drinking';a.root.position.y=seated?-.22:0;
