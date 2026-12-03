@@ -1,4 +1,4 @@
-# FrozenDrink 0.5.2
+# FrozenDrink 0.6.0
 
 Lobby y menú con transiciones; salas privadas de 1–5 participantes; selección de personaje y rol, estado lista, bots para roles vacantes; ronda de prueba de comandas sincronizada por el servidor. No incluye aún el mapa 3D jugable ni las mecánicas completas de cocina, cambio, etc.
 
@@ -13,3 +13,10 @@ Lobby y menú con transiciones; salas privadas de 1–5 participantes; selecció
 
 ## Local
 `npm install`, luego `npm start`, abrir http://localhost:3000. `npm test` comprueba lógica del servidor. No abras el HTML como file://.
+
+## V0.6 — Establecimiento y cinemática
+- Tienda 3D local con ocho dispensadores, mobiliario, caja, estudio de marketing, frigorífico, estanterías y decoración. Escena procedural Three.js, sin descargas de modelos externas.
+- Secuencia de apertura de 15 segundos basada en tiempo del servidor; después, ronda de 180 segundos. WASD/flechas, Shift para correr y E para trabajar sobre la primera comanda disponible. Controles táctiles básicos.
+- Movimiento validado por servidor, colisiones con mobiliario, posiciones compartidas y suavizado en clientes mediante polling. Animación de marcha de personajes. Bots con movimiento básico.
+- Se conserva la mecánica de comandas de V0.5.2; no hay preparación física, IA de clientes ni ocho rondas todavía. Música original provisional al 50% en partida; las ocho canciones no están incluidas en el repositorio.
+- Pruebas: npm test. Validar rendimiento, cámara y apariencia del mapa en un navegador WebGL real. No se ha probado el render visual de producción.
