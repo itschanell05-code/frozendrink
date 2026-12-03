@@ -27,7 +27,7 @@ export function createMarketing(scene,host,cfg,send){
  panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.answer!==undefined)act({kind:'reply',answer:Number(b.dataset.answer)});else if(b.dataset.kind)act({kind:b.dataset.kind});});
  challenge.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.beat)use(b.dataset.beat);else if(b.dataset.kind==='cancel')act({kind:'cancel'});});
  function update(next,avatars,time,isActive){
-  room=next;now=time;active=isActive;const g=room.game,m=g.marketing;if(!m)return;const p=self(),pos=avatars.get(room.you)?.root.position;
+  if(room?.game.introAt!==next.game.introAt){lastEvent=-1;lastKey='';lastBeat='';lastSent='';}room=next;now=time;active=isActive;const g=room.game,m=g.marketing;if(!m)return;const p=self(),pos=avatars.get(room.you)?.root.position;
   const show=active&&p?.role==='marketing';atStudio=near(pos,cfg.studio);atPhoto=near(pos,cfg.photo);const c=own(),d=rhythm();
   lamp.intensity=active&&m.challenge?2.8+Math.sin(now*.005)*.55:0;
   const age=(now-(m.last?.at||0))/1000;confetti.visible=active&&!!m.last?.viral&&age>=0&&age<2.8;if(confetti.visible){confetti.children.forEach((o,i)=>{const a=i*2.399,vel=.8+(i%8)*.12;o.position.set(cfg.studio.x+Math.cos(a)*age*vel,1.6+age*(2.3+i%4*.18)-age*age*1.1,cfg.studio.z+Math.sin(a)*age*vel);o.visible=o.position.y>.05;o.rotation.set(age*3+i,age*4+i*.4,age*2);});}
