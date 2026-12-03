@@ -1,6 +1,8 @@
 import * as T from 'three';
 import {buildShop} from './shop.js?v=060';
-import {makeCharacter} from './avatar-fallback.js?v=060';
+import {makeCharacter} from './avatar-fallback.js?v=061';
+import './motion.js?v=061';
+const {advance,blocked}=globalThis.FrozenMotion;
 const models={luna:'sophia',monie:'mia',tifa:'priya',trixie:'emma',guest:'olivia'};
 const roleNames={cook:'Cocinera',waiter:'Mesera',cashier:'Cajera',marketing:'Marketing'};
 const clamp=T.MathUtils.clamp, smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
@@ -17,6 +19,26 @@ export async function createGame(host,initial,onAction){
  const fill=new T.DirectionalLight(0xf3d1fa,1.0);fill.position.set(-8,10,-7);scene.add(fill);
  const ground=new T.Mesh(new T.PlaneGeometry(160,160),new T.MeshStandardMaterial({color:0xdcb6cd,roughness:.92}));ground.rotation.x=-Math.PI/2;ground.position.y=-.44;ground.receiveShadow=true;scene.add(ground);
  const shop=buildShop(scene,layout);
+ // Actual world-space order display: a live texture attached to the player's work station.
+ const boardCanvas=document.createElement('canvas');boardCanvas.width=768;boardCanvas.height=384;const boardCtx=boardCanvas.getContext('2d');
+ const boardTex=new T.CanvasTexture(boardCanvas);boardTex.colorSpace=T.SRGBColorSpace;
+ const boardMat=new T.SpriteMaterial({map:boardTex,transparent:true,depthTest:true,depthWrite:false});
+ const board=new T.Sprite(boardMat);board.scale.set(3.25,1.625,1);scene.add(board);let boardKey='';
+ function updateBoard(now){
+  const self=room.players.find(p=>p.id===room.you),station=layout.stations.find(s=>s.role===self?.role);if(!station){board.visible=false;return;}
+  board.visible=room.phase==='playing'&&now>=room.game.starts;
+  const orders=room.game.orders.filter(o=>o.state===self.role),first=orders[0],second=orders[1],remaining=first?Math.max(0,Math.ceil((first.deadline-now)/1000)):0;
+  board.position.set(station.x,2.65,station.z);
+  const key=JSON.stringify([self.role,first,second,remaining,orders.length,Math.ceil(Math.max(0,room.game.nextPromo-now)/1000)]);if(key===boardKey)return;boardKey=key;
+  const c=boardCtx;c.clearRect(0,0,768,384);c.fillStyle='#301729ed';c.beginPath();c.roundRect(12,12,744,360,36);c.fill();c.strokeStyle='#ffc4e3';c.lineWidth=5;c.stroke();
+  c.fillStyle='#ff9fd2';c.font='bold 27px Arial';c.fillText(station.label.toUpperCase(),38,57,692);
+  c.fillStyle='#fff7fc';c.font='bold 39px Arial';c.fillText(self.role==='marketing'?'FROZEN LIVE':first?'#'+first.id+' '+first.flavor:'Sin comandas',38,120,692);
+  c.font='25px Arial';c.fillStyle='#f5d3e6';c.fillText(first?first.size+' • '+first.toppings.join(', '):self.role==='marketing'?'Publica una promoción':'Esperando pedidos',38,167,692);
+  c.fillStyle=remaining>15?'#9ce8c3':'#ffb18d';c.font='bold 30px Arial';c.fillText(first?remaining+' s restantes':self.role==='marketing'?'Pulsa E para publicar':'Todo al día',38,218,692);
+  c.fillStyle='#ffc0e1';c.font='24px Arial';c.fillText(second?'Siguiente: #'+second.id+' '+second.flavor:orders.length+' pedidos pendientes',38,264,692);
+  c.fillStyle='#d74b98';c.beginPath();c.roundRect(38,291,692,54,16);c.fill();c.fillStyle='#fff';c.font='bold 26px Arial';c.fillText('E  ·  '+(self.role==='marketing'?'PUBLICAR':self.role==='cook'?'PREPARAR':self.role==='cashier'?'COBRAR':'ENTREGAR'),58,328,650);boardTex.needsUpdate=true;
+ }
+
  const overlay=document.createElement('div');overlay.className='fd-cinema';overlay.innerHTML='<div class="fd-letterbox top"></div><div class="fd-letterbox bottom"></div><div class="fd-cinema-copy"><span>FROZEN DRINK • TEMPORADA 01</span><strong></strong><small></small></div>';host.append(overlay);
  const nameLayer=document.createElement('div');nameLayer.className='fd-names';host.append(nameLayer);
  const avatars=new Map(),keys=new Set();let room=initial,offset=(room.game.serverNow||Date.now())-Date.now(),dead=false,frame=0,last=performance.now(),shadowCounter=0,selected=false;
@@ -28,13 +50,13 @@ export async function createGame(host,initial,onAction){
   const ring=new T.Mesh(new T.RingGeometry(.27,.35,32),new T.MeshBasicMaterial({color:p.id===room.you?0xffffff:0xef64a8,side:T.DoubleSide,transparent:true,opacity:.75}));ring.rotation.x=-Math.PI/2;ring.position.y=.035;root.add(ring);scene.add(root);
   root.position.set(p.pos?.x||0,0,p.pos?.z||0);
   const tag=document.createElement('span');tag.className='fd-name'+(p.id===room.you?' self':'');tag.textContent=p.name+(p.bot?' · BOT':'');nameLayer.append(tag);
-  const a={root,model,character,centered,ring,tag,p,phase:Math.random()*6};avatars.set(p.id,a);return a;
+  const a={root,model,character,centered,ring,tag,p,phase:Math.random()*6,pred:{...p.pos},received:performance.now()};avatars.set(p.id,a);return a;
  }
- function reconcile(next){room=next;offset=(next.game.serverNow||Date.now())-Date.now();for(const p of next.players){const a=avatars.get(p.id)||makeAvatar(p);a.p=p;}for(const [id,a] of avatars){if(!next.players.some(p=>p.id===id)){scene.remove(a.root);dispose(a.root);a.tag.remove();avatars.delete(id);}}}
+ function reconcile(next){room=next;offset=(next.game.serverNow||Date.now())-Date.now();for(const p of next.players){const a=avatars.get(p.id)||makeAvatar(p);a.p=p;a.received=performance.now();}for(const [id,a] of avatars){if(!next.players.some(p=>p.id===id)){scene.remove(a.root);dispose(a.root);a.tag.remove();avatars.delete(id);}}}
  reconcile(initial);
  const me=()=>room.players.find(p=>p.id===room.you);
  function motion(){const active=room.phase==='playing'&&Date.now()+offset>=room.game.starts;let x=0,z=0;if(active){x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);z=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);}return {x,z,run:keys.has('ShiftLeft')||keys.has('ShiftRight')};}
- function keydown(e){if(e.target.matches('input,textarea,select'))return;if(/^(Key[WASDE]|Arrow|Shift)/.test(e.code)){e.preventDefault();keys.add(e.code);}if(e.code==='KeyE'&&!e.repeat)onAction();}
+ function keydown(e){if(e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;if(/^(Key[WASDE]|Arrow|Shift)/.test(e.code)){e.preventDefault();keys.add(e.code);}if(e.code==='KeyE'&&!e.repeat)onAction();}
  function keyup(e){keys.delete(e.code);}const clear=()=>keys.clear();window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
  const touch=document.createElement('div');touch.className='fd-touch';for(const [key,label] of [['KeyW','↑'],['KeyA','←'],['KeyS','↓'],['KeyD','→'],['KeyE','E']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',key==='KeyE'?'Interactuar':label);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(key==='KeyE')onAction();else keys.add(key);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(key);touch.append(b);}host.append(touch);
  function resize(){const w=host.clientWidth,h=host.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}}const ro=new ResizeObserver(resize);ro.observe(host);resize();
@@ -53,11 +75,24 @@ export async function createGame(host,initial,onAction){
  function update(){
   if(dead)return;frame=requestAnimationFrame(update);const n=performance.now(),dt=Math.min(.05,(n-last)/1000);last=n;if(document.hidden)return;
   const now=Date.now()+offset,g=room.game,t=now/1000,elapsed=Math.max(0,(now-g.introAt)/1000),active=room.phase==='playing'&&now>=g.starts;
-  shop.update(t,smooth((elapsed-3)/2),active);
+  shop.update(t,smooth((elapsed-3)/2),active);updateBoard(now);
   for(const a of avatars.values()){
-   const p=a.p.pos;if(!p)continue;const lerp=1-Math.exp(-dt*(a.p.id===room.you?18:11));a.root.position.x=T.MathUtils.lerp(a.root.position.x,p.x,lerp);a.root.position.z=T.MathUtils.lerp(a.root.position.z,p.z,lerp);
-   const angle=Math.atan2(Math.sin(p.yaw-a.root.rotation.y),Math.cos(p.yaw-a.root.rotation.y));a.root.rotation.y+=angle*lerp;
-   a.character.animate(t+a.phase,active&&p.moving,p.run);a.ring.material.opacity=a.p.id===room.you?.85:.35;
+   const p=a.p.pos;if(!p)continue;const self=a.p.id===room.you,blend=1-Math.exp(-dt*(self?16:12));let pose=p;
+   if(self&&active){
+    const input=motion(),pred=a.pred;if(!Number.isFinite(pred.x)||Math.hypot(pred.x-p.x,pred.z-p.z)>2.8)Object.assign(pred,p);
+    // Predict on the very first rendered frame after a key event, never wait for a network request.
+    advance(pred,input,dt,layout);
+    // Correct gradually against the server snapshot, with a short bounded extrapolation.
+    const lag=Math.min(.17,.055+(n-a.received)/1000),serverX=p.x+(p.vx||0)*lag,serverZ=p.z+(p.vz||0)*lag;
+    const sx=blocked(layout,serverX,p.z)?p.x:serverX,sz=blocked(layout,sx,serverZ)?p.z:serverZ;
+    const ex=sx-pred.x,ez=sz-pred.z,err=Math.hypot(ex,ez),held=Math.hypot(input.x,input.z)>.01;
+    const sameDirection=!held||input.x*(p.vx||0)+input.z*(p.vz||0)>0.2;
+    const correction=err>(held?.23:.045)?Math.min(1,dt*(held?(sameDirection?3.6:1.0):8),dt*(held?1.35:2.6)/Math.max(err,.001)):0;
+    if(!blocked(layout,pred.x+ex*correction,pred.z))pred.x+=ex*correction;if(!blocked(layout,pred.x,pred.z+ez*correction))pred.z+=ez*correction;
+    pose=pred;a.root.position.x=pred.x;a.root.position.z=pred.z;
+   }else{if(self)Object.assign(a.pred,p);a.root.position.x=T.MathUtils.lerp(a.root.position.x,p.x,blend);a.root.position.z=T.MathUtils.lerp(a.root.position.z,p.z,blend);}
+   const angle=Math.atan2(Math.sin(pose.yaw-a.root.rotation.y),Math.cos(pose.yaw-a.root.rotation.y));a.root.rotation.y+=angle*(1-Math.exp(-dt*14));
+   a.character.animate(t+a.phase,active&&pose.moving,pose.run,active?(pose.speed||0):0);a.ring.material.opacity=self?.85:.35;
   }
   if(elapsed<15&&room.phase==='playing')cinematic(elapsed);else{
    const first=!selected;selected=true;overlay.classList.toggle('visible',elapsed<15.8&&room.phase==='playing');if(elapsed<15.8){overlay.querySelector('strong').textContent='¡ABRIMOS, REINAS!';overlay.querySelector('small').textContent='';}
