@@ -62,10 +62,10 @@ function interact(r,p,d,now=Date.now()){
  fail('Actividad no disponible.');
 }
 function tick(r,now,makeOrder){
- const g=r.game,m=g.marketing,c=m.challenge;
- if(c){
-  const p=r.players.find(p=>p.id===c.owner);
-  if(!p||!close(p,cfg.studio)){m.challenge=null;m.next=now+2000;}
+ const g=r.game,m=g.marketing;
+ for(const [id,u] of Object.entries(m.sessions)){const c=u.challenge;if(!c)continue;
+  const p=r.players.find(p=>p.id===id);
+  if(!p||!close(p,cfg.studio)){u.challenge=null;u.next=now+2000;}
   else if(c.kind==='comment'){if(now>c.end)reward(g,'comment',0,1,now,id);}
   else{
    while(c.index<c.keys.length&&now>c.start+c.index*c.beat+530){c.index++;c.feedback='miss';c.feedbackAt=now;}
