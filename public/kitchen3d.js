@@ -52,14 +52,14 @@ export function createKitchen(scene,host,config,send){
  }
  hud.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!nearest)return;if(b.dataset.refill)sendAction(nearest.id,null,'refill');else if(b.dataset.value!==undefined)sendAction(nearest.id,b.dataset.value);else use();});
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function update(next,avatars,now,active){
+ function update(next,avatars,now,active,fpCamera=null){
   room=next;const p=room.players.find(p=>p.id===room.you),a=avatars.get(room.you),pos=a?.root.position;
   nearest=null;let dist=Infinity;
   if(active&&p?.role==='cook'&&pos)for(const s of config.stations){const d=Math.hypot(pos.x-s.x,pos.z-s.z);if(d<=s.reach+.14&&d<dist){nearest=s;dist=d;}}
   const wanted=stations.get(suggested(p));target.visible=Boolean(active&&p?.role==='cook'&&wanted);if(target.visible)target.position.set(wanted.x,.04,wanted.z);
   marker.visible=Boolean(nearest);if(nearest)marker.position.set(nearest.x,.045,nearest.z);
   for(const [id,l] of markerLabels)l.visible=Boolean(active&&p?.role==='cook'&&(id===wanted?.id||id===nearest?.id));
-  hud.hidden=!active||p?.role!=='cook';
+  hud.hidden=!active||p?.role!=='cook'||(!p.prep&&!nearest);
   if(!hud.hidden){const v=local(p),o=recipe(p),options=choices(nearest,p),stock=nearest?.kind==='machine'?room.game.stock?.[nearest.index]:null;
    const key=JSON.stringify([v?.orderId,v?.size,v?.flavor,v?.drink,v?.toppings,v?.overflow,v?.task?.kind,nearest?.id,stock,wanted?.id,room.game.broken?.[nearest?.index]]);
    if(key!==lastKey){lastKey=key;hud.innerHTML='<strong>'+esc(nearest?.label||wanted?.label||'Cocina Frozen')+'</strong><small>'+(v?.task?'Preparando…':!o?'Selecciona una comanda libre en el panel.':nearest?'Estación al alcance':'Sigue el círculo verde para completar la receta.')+'</small>'+
@@ -69,6 +69,7 @@ export function createKitchen(scene,host,config,send){
   }
   for(const player of room.players){const v=player.prep,avatar=avatars.get(player.id);if(!avatar||!v?.size)continue;let h=held.get(player.id);if(!h){h=cupModel();held.set(player.id,h);scene.add(h.g);}
    const bone=avatar.model.getObjectByName('hand1');if(bone){bone.updateWorldMatrix(true,false);bone.getWorldPosition(h.g.position);h.g.position.y-=.04;}else h.g.position.copy(avatar.root.position).add(new T.Vector3(.22,.86,.12));
+   if(fpCamera&&player.id===room.you){h.g.position.set(.32,-.38,-.70).applyMatrix4(fpCamera.matrixWorld);}
    const size=[.78,.90,1.06][config.sizes.indexOf(v.size)]||.9;h.g.scale.setScalar(size);
    const task=v.task;const fi=v.flavor?config.flavors.indexOf(v.flavor):task?.kind==='pour'?task.index:0;
    const amount=task?.kind==='pour'?Math.max(0,Math.min(1,(now-task.start)/(task.end-task.start))):v.fill||0;
