@@ -24,7 +24,7 @@ export function createKitchen(scene,host,config,send){
  // Additional functional props are positioned on the existing counter surfaces.
  function box(w,h,d,mat,x,y,z){const o=make(new T.BoxGeometry(w,h,d),mat,x,y,z);o.castShadow=true;group.add(o);return o;}
  for(let i=0;i<3;i++){for(let j=0;j<4;j++){const r=.083+i*.022;const o=make(new T.CylinderGeometry(r,r*.73,.14+i*.035,18,1,true),transparent,1.72+i*.26,1.10+j*.045,-6.53);group.add(o);}}
- for(let i=0;i<8;i++){const x=-2.78+(i%4)*.23,z=-2.93+Math.floor(i/4)*.31;const c=new T.MeshStandardMaterial({color:config.colors[i],roughness:.32});const b=make(new T.CylinderGeometry(.085,.085,.29,16),c,x,1.19,z);group.add(b);group.add(make(new T.CylinderGeometry(.034,.048,.13,12),c,x,1.38,z));group.add(make(new T.CylinderGeometry(.036,.036,.06,12),metal,x,1.47,z));box(.13,.11,.02,white,x,1.17,z+.084);}
+ for(let i=0;i<9;i++){const x=-2.78+(i%4)*.23,z=-2.93+Math.floor(i/4)*.31;const c=new T.MeshStandardMaterial({color:config.colors[i]||'#d9f6ff',roughness:.32});const b=make(new T.CylinderGeometry(.085,.085,.29,16),c,x,1.19,z);group.add(b);group.add(make(new T.CylinderGeometry(.034,.048,.13,12),c,x,1.38,z));group.add(make(new T.CylinderGeometry(.036,.036,.06,12),metal,x,1.47,z));box(.13,.11,.02,white,x,1.17,z+.084);}
  const bin=make(new T.CylinderGeometry(.31,.25,.66,24,1,true),metal,3.55,.33,-3.65);group.add(bin);group.add(make(new T.CylinderGeometry(.29,.29,.05,24),pink,3.55,.68,-3.65));
  const marker=new T.Mesh(new T.RingGeometry(.47,.55,48),new T.MeshBasicMaterial({color:0xffe275,transparent:true,opacity:.9,side:T.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.position.y=.045;group.add(marker);marker.visible=false;
  const target=new T.Mesh(new T.RingGeometry(.64,.72,48),new T.MeshBasicMaterial({color:0x70f2c5,transparent:true,opacity:.7,side:T.DoubleSide}));target.rotation.x=-Math.PI/2;target.position.y=.04;group.add(target);target.visible=false;
@@ -44,7 +44,7 @@ export function createKitchen(scene,host,config,send){
   if(key==='Q'){const trash=stations.get('trash');if(p.pos&&Math.hypot(p.pos.x-trash.x,p.pos.z-trash.z)<=trash.reach+.28)sendAction('trash');else send({kind:'hint',message:'Acércate a la papelera para desechar el vaso.'});return true;}
   if(!nearest){send({kind:'hint',message:'Acércate a una estación iluminada.'});return true;}
   const options=choices(nearest,p);
-  if(/^[1-8]$/.test(key)){if(options[Number(key)-1])sendAction(nearest.id,options[Number(key)-1]);return true;}
+  if(/^[1-9]$/.test(key)){if(options[Number(key)-1])sendAction(nearest.id,options[Number(key)-1]);return true;}
   if(options.length){hud.querySelector('button')?.focus({preventScroll:true});return true;}
   if(nearest.kind==='machine'&&room.game.broken?.[nearest.index]){sendAction(nearest.id,null,'repair');return true;}
   if(nearest.kind==='machine'&&room.game.stock?.[nearest.index]===0){sendAction(nearest.id,null,'refill');return true;}
