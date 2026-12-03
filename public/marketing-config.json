@@ -1,0 +1,130 @@
+{
+  "studio": {
+    "x": 6.8,
+    "z": -4.3,
+    "reach": 1.35
+  },
+  "photo": {
+    "x": -0.6,
+    "z": -1.5,
+    "reach": 1.35
+  },
+  "keys": [
+    "up",
+    "left",
+    "down",
+    "right"
+  ],
+  "comments": [
+    {
+      "question": "¿Qué sabores tienen?",
+      "answers": [
+        "Tenemos ocho sabores Frozen",
+        "No vendemos bebidas",
+        "No sabemos"
+      ],
+      "correct": 0
+    },
+    {
+      "question": "¿Dónde puedo pedir?",
+      "answers": [
+        "En cualquier tienda",
+        "En la caja de FrozenDrink",
+        "No se puede pedir"
+      ],
+      "correct": 1
+    },
+    {
+      "question": "¿Puedo agregar toppings?",
+      "answers": [
+        "Solo hielo",
+        "Nunca",
+        "Sí, elige los de tu comanda"
+      ],
+      "correct": 2
+    },
+    {
+      "question": "¿Qué tamaño recomiendan?",
+      "answers": [
+        "Pequeño, mediano o grande",
+        "Solo tamaño único",
+        "No tenemos vasos"
+      ],
+      "correct": 0
+    }
+  ],
+  "rounds": [
+    {
+      "theme": "inauguracion",
+      "label": "Gran inauguración",
+      "desc": "Servicio normal. Aprende las estaciones.",
+      "patience": 105,
+      "toppings": 2,
+      "color": "#f3b5d7",
+      "event": "welcome"
+    },
+    {
+      "theme": "exigentes",
+      "label": "Clientes exigentes",
+      "desc": "Los clientes tienen menos paciencia.",
+      "patience": 88,
+      "toppings": 2,
+      "color": "#ffc5a0",
+      "event": "rush"
+    },
+    {
+      "theme": "especiales",
+      "label": "Recetas especiales",
+      "desc": "Hasta tres toppings por granizado.",
+      "patience": 100,
+      "toppings": 3,
+      "color": "#acb9ff",
+      "event": "special"
+    },
+    {
+      "theme": "viral",
+      "label": "TikTok viral",
+      "desc": "Las publicaciones generan más vistas y visitas.",
+      "patience": 100,
+      "toppings": 2,
+      "color": "#ff80ca",
+      "event": "viral"
+    },
+    {
+      "theme": "averias",
+      "label": "Máquinas averiadas",
+      "desc": "Repara los dispensadores que se averíen.",
+      "patience": 100,
+      "toppings": 2,
+      "color": "#ffd28c",
+      "event": "breakdown"
+    },
+    {
+      "theme": "kombat",
+      "label": "Caos extremo",
+      "desc": "Averías, menor paciencia y pedidos especiales.",
+      "patience": 78,
+      "toppings": 3,
+      "color": "#ff546d",
+      "event": "kombat"
+    },
+    {
+      "theme": "fiesta",
+      "label": "Fiesta masiva",
+      "desc": "Oleadas de clientes y bonificación por entregas.",
+      "patience": 90,
+      "toppings": 2,
+      "color": "#91e6ed",
+      "event": "party"
+    },
+    {
+      "theme": "final",
+      "label": "La última rumba",
+      "desc": "Averías, viralidad y oleadas combinadas.",
+      "patience": 78,
+      "toppings": 3,
+      "color": "#ef8edc",
+      "event": "final"
+    }
+  ]
+}
