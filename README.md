@@ -33,3 +33,9 @@ Lobby y menú con transiciones; salas privadas de 1–5 participantes; selecció
 - Las máquinas almacenan seis porciones y se recargan en la propia estación. Servir dos veces desborda el vaso; salir del alcance interrumpe la preparación. Los bots de cocina reservan y completan pedidos con un tiempo simulado.
 - Se ajustó el balance inicial a pedidos cada 13/9 segundos con una/dos cocineras y metas de 6/10 entregas. Una ronda de tres minutos. Cajera y mesera conservan sus acciones anteriores.
 - Sigue pendiente probar la escena en WebGL real, física avanzada, clientela autónoma y ocho pistas musicales. Música provisional al 50%.
+
+## V0.8 — Rondas y servicio
+- La anfitriona elige la ronda inicial y la cantidad consecutiva (máximo hasta la ronda 8). Cada ronda dura 180 s más cinemática de 15 s; descanso automático de 8 s. Resultados acumulados al final.
+- Audio: se detiene la pista del lobby y se reproduce /assets/rounds/round-01.mp3 a round-08.mp3 según la ronda, al 50%, en bucle. Si falta el archivo, continúa en silencio. Los ocho binarios no se incluyen todavía; deben subirse a public/assets/rounds/ con esos nombres.
+- Clientes 3D estilizados con rutas predeterminadas, cola y cuatro mesas; caja con pagos ficticios en efectivo/tarjeta, validación de cambio, recogida de vasos, entrega a la mesa correcta y limpieza. Proximidad y estados validados en servidor. Bots temporizados, sin navegación avanzada.
+- Mantiene cocina, cinemática, movimiento y salas. Pendiente validación visual WebGL, reproducción con los MP3 reales y balance de partidas.
