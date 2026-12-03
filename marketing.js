@@ -4,9 +4,9 @@ const fail=message=>{throw Object.assign(Error(message),{status:400});};
 const close=(p,s)=>p.pos&&Math.hypot(p.pos.x-s.x,p.pos.z-s.z)<=s.reach+.28;
 const isActive=(r,now)=>r.phase==='playing'&&now>=r.game.starts&&now<r.game.ends;
 function init(g){
- g.theme=cfg.rounds[g.round-1];g.marketing={views:0,likes:0,followers:0,posts:0,viral:0,live:0,comments:0,promoUntil:0,last:null,sessions:{},next:0};
+ const level=g.difficulty||{patience:1,maxToppings:3,eventInterval:1};const base=cfg.rounds[g.round-1];g.theme={...base,patience:Math.round(base.patience*level.patience),toppings:Math.min(base.toppings,level.maxToppings)};g.marketing={views:0,likes:0,followers:0,posts:0,viral:0,live:0,comments:0,promoUntil:0,last:null,sessions:{},next:0};
  g.event={label:g.theme.label,description:g.theme.desc,serial:0,type:'opening',at:g.starts,until:g.starts+6500};
- g.broken=Array(8).fill(false);g.nextEvent=g.starts+24000;g.bonusUntil=0;g.specialOrders=0;g.bonusQueue=0;g.nextBonus=0;
+ g.broken=Array(8).fill(false);g.nextEvent=g.starts+Math.round(24000*level.eventInterval);g.bonusUntil=0;g.specialOrders=0;g.bonusQueue=0;g.nextBonus=0;
 }
 function announce(g,type,label,description,now,duration=5500){g.event={type,label,description,serial:g.event.serial+1,at:now,until:now+duration};}
 function personal(g,id){return g.marketing.sessions[id]||(g.marketing.sessions[id]={challenge:null,next:0,last:null});}
@@ -18,7 +18,7 @@ function reward(g,kind,hits,total,now,id){const u=personal(g,id);
  g.views=m.views;g.score+=Math.round(views/12);
  m.last={kind,hits,total,views,viral,at:now,owner:id};u.last=m.last;u.challenge=null;u.next=now+(kind==='comment'?6500:12000);g.nextPromo=u.next;
  // Cap marketing demand so a viral video doesn't flood the limited four-table shop.
- const count=viral?3:ratio>=.5?1:0;g.bonusQueue=Math.min(4,g.bonusQueue+count*mult);
+ const count=viral?3:ratio>=.5?1:0;g.bonusQueue=Math.min(g.difficulty?.bonusCap??4,g.bonusQueue+count*mult);
  if(viral)announce(g,'viral','¡VIDEO VIRAL!','+'+views+' vistas · nuevos clientes en camino',now);
 }
 function interact(r,p,d,now=Date.now()){
@@ -73,15 +73,15 @@ function tick(r,now,makeOrder){
   }
  }
  if(g.bonusQueue>0&&now>=g.nextBonus&&g.orders.length<12){makeOrder(g);g.bonusQueue--;g.nextBonus=now+2600;}
- if(now<g.nextEvent)return;g.nextEvent=now+(g.round>=6?22000:30000);
+ if(now<g.nextEvent)return;g.nextEvent=now+Math.round((g.round>=6?22000:30000)*(g.difficulty?.eventInterval||1));
  const type=g.theme.event;
  if(['breakdown','kombat','final'].includes(type)){
   const avail=g.broken.map((v,i)=>v?-1:i).filter(i=>i>=0);
-  if(avail.length&&g.broken.filter(Boolean).length<(g.round===8?2:1)){const i=avail[Math.floor(Math.random()*avail.length)];g.broken[i]=true;announce(g,'breakdown','¡MÁQUINA AVERIADA!', 'Máquina '+(i+1)+' · acércate y pulsa reparar',now);}
+  if(avail.length&&g.broken.filter(Boolean).length<Math.min(g.round===8?2:1,g.difficulty?.breakdowns??2)){const i=avail[Math.floor(Math.random()*avail.length)];g.broken[i]=true;announce(g,'breakdown','¡MÁQUINA AVERIADA!', 'Máquina '+(i+1)+' · acércate y pulsa reparar',now);}
  }
- if(['rush','party','kombat','final'].includes(type)){g.bonusQueue=Math.min(4,g.bonusQueue+2);g.bonusUntil=now+12000;if(type!=='kombat'&&type!=='final')announce(g,'rush','¡HORA PICO!','Oleada de clientes · bonus de entrega activo',now);}
- if(type==='special'){g.specialOrders=2;announce(g,'special','RECETAS ESPECIALES','Los próximos pedidos tienen tres toppings',now);}
- if(type==='viral'){g.bonusQueue=Math.min(4,g.bonusQueue+2);announce(g,'viral','FROZEN ES TENDENCIA','Más clientes y doble alcance de publicaciones',now);}
+ if(['rush','party','kombat','final'].includes(type)){g.bonusQueue=Math.min(g.difficulty?.bonusCap??4,g.bonusQueue+2);g.bonusUntil=now+12000;if(type!=='kombat'&&type!=='final')announce(g,'rush','¡HORA PICO!','Oleada de clientes · bonus de entrega activo',now);}
+ if(type==='special'){g.specialOrders=2;announce(g,'special','RECETAS ESPECIALES','Los próximos pedidos llevan hasta '+(g.difficulty?.maxToppings??3)+' toppings',now);}
+ if(type==='viral'){g.bonusQueue=Math.min(g.difficulty?.bonusCap??4,g.bonusQueue+2);announce(g,'viral','FROZEN ES TENDENCIA','Más clientes y doble alcance de publicaciones',now);}
  if(type==='welcome')announce(g,'welcome','¡VAMOS, EQUIPO!','Mantén las comandas al día',now);
 }
 function bot(r,p,now){const u=personal(r.game,p.id);if(now<u.next||u.challenge||!close(p,cfg.studio))return;reward(r.game,'dance',5,8,now,p.id);}
