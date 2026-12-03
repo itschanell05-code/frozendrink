@@ -14,7 +14,7 @@ export function createMarketing(scene,host,cfg,send){
  const beatEls=challenge.querySelector('.fd-beats'),fill=challenge.querySelector('.fd-beat-track>div'),result=challenge.querySelector('.fd-rhythm-result');
  let room=null,atStudio=false,atPhoto=false,active=false,lastKey='',lastEvent=-1,lastBeat='',lastSent='',now=0;
  const self=()=>room?.players.find(p=>p.id===room.you);
- const own=()=>room?.game.marketing?.challenge?.owner===room.you?room.game.marketing.challenge:null;
+ const own=()=>room?.game.marketing?.sessions?.[room.you]?.challenge||null;
  const rhythm=()=>{const c=own();return c&&['dance','live'].includes(c.kind)?c:null;};
  function act(d){send({marketing:true,...d});}
  function use(key){
@@ -28,20 +28,20 @@ export function createMarketing(scene,host,cfg,send){
  challenge.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.beat)use(b.dataset.beat);else if(b.dataset.kind==='cancel')act({kind:'cancel'});});
  function update(next,avatars,time,isActive){
   if(room?.game.introAt!==next.game.introAt){lastEvent=-1;lastKey='';lastBeat='';lastSent='';}room=next;now=time;active=isActive;const g=room.game,m=g.marketing;if(!m)return;const p=self(),pos=avatars.get(room.you)?.root.position;
-  const show=active&&p?.role==='marketing';atStudio=near(pos,cfg.studio);atPhoto=near(pos,cfg.photo);const c=own(),d=rhythm();
-  lamp.intensity=active&&m.challenge?2.8+Math.sin(now*.005)*.55:0;
+  const show=active&&p?.role==='marketing';atStudio=near(pos,cfg.studio);atPhoto=near(pos,cfg.photo);const c=own(),d=rhythm(),u=m.sessions?.[room.you]||{next:0,last:null};
+  lamp.intensity=active&&Object.values(m.sessions||{}).some(x=>x.challenge)?2.8+Math.sin(now*.005)*.55:0;
   const age=(now-(m.last?.at||0))/1000;confetti.visible=active&&!!m.last?.viral&&age>=0&&age<2.8;if(confetti.visible){confetti.children.forEach((o,i)=>{const a=i*2.399,vel=.8+(i%8)*.12;o.position.set(cfg.studio.x+Math.cos(a)*age*vel,1.6+age*(2.3+i%4*.18)-age*age*1.1,cfg.studio.z+Math.sin(a)*age*vel);o.visible=o.position.y>.05;o.rotation.set(age*3+i,age*4+i*.4,age*2);});}
   ring.visible=show&&!c;const target=atPhoto?cfg.photo:cfg.studio;ring.position.set(target.x,.05,target.z);
   event.hidden=!active||!g.event||now<g.event.at||now>=g.event.until;
   if(!event.hidden&&lastEvent!==g.event.serial){lastEvent=g.event.serial;event.innerHTML='<small>EVENTO DE RONDA</small><strong>'+esc(g.event.label)+'</strong><span>'+esc(g.event.description)+'</span>';event.classList.remove('fd-pop');void event.offsetWidth;event.classList.add('fd-pop');}
   panel.hidden=!show||!!d;challenge.hidden=!show||!d;
   if(show&&!d){
-   const cool=Math.max(0,Math.ceil((m.next-now)/1000)),promo=Math.max(0,Math.ceil((m.promoUntil-now)/1000)),key=JSON.stringify([atStudio,atPhoto,c,m.last,m.views,m.likes,m.followers,m.posts,m.live,m.comments,m.viral,!!(m.last&&now-m.last.at<16000),cool,promo,g.orders.some(o=>o.state==='waiter'&&o.cup)]);
+   const cool=Math.max(0,Math.ceil((u.next-now)/1000)),promo=Math.max(0,Math.ceil((m.promoUntil-now)/1000)),key=JSON.stringify([atStudio,atPhoto,c,u.last,m.views,m.likes,m.followers,m.posts,m.live,m.comments,m.viral,!!(u.last&&now-u.last.at<16000),cool,promo,g.orders.some(o=>o.state==='waiter'&&o.cup)]);
    if(key!==lastKey){lastKey=key;let body='<div class="fd-mkt-head"><small>FROZEN SOCIAL CLUB</small><strong>Marketing Studio</strong></div><div class="fd-mkt-stats"><div><b>'+fmt(m.views)+'</b>Vistas</div><div><b>'+fmt(m.likes)+'</b>Likes</div><div><b>'+fmt(m.followers)+'</b>Seguidores</div></div>';
     if(c?.kind==='comment'){const q=cfg.comments[c.question];body+='<p class="fd-comment">'+esc(q.question)+'</p>'+q.answers.map((a,i)=>'<button data-answer="'+i+'">'+esc(a)+'</button>').join('')+'<button data-kind="cancel">Cancelar</button>';}
     else {body+='<small>'+(cool?'Recargando · '+cool+' s':atStudio?'Estudio disponible':atPhoto?'Mostrador de fotografías':'Acércate al estudio rosa o al mostrador')+'</small><div class="fd-mkt-actions">'+['dance','live','comment','promo','photo'].map(k=>'<button data-kind="'+k+'" '+(cool||(k==='photo'?!atPhoto||!g.orders.some(o=>o.state==='waiter'&&o.cup):!atStudio)||(k==='promo'&&promo)?'disabled':'')+'>'+labels[k]+'</button>').join('')+'</div>';}
     if(promo)body+='<small>Descuento del 10 % activo · '+promo+' s</small>';
-    if(m.last&&now-m.last.at<16000)body+='<div class="fd-mkt-result">'+(m.last.viral?'¡VIRAL! ':labels[m.last.kind]+' · ')+'+'+fmt(m.last.views)+' vistas</div>';
+    if(u.last&&now-u.last.at<16000)body+='<div class="fd-mkt-result">'+(u.last.viral?'¡VIRAL! ':labels[u.last.kind]+' · ')+'+'+fmt(u.last.views)+' vistas</div>';
     panel.innerHTML=body;
    }
   }
