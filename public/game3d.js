@@ -6,13 +6,15 @@ import {createMarketing} from './marketing3d.js?v=090';
 import {createEffects} from './effects.js?v=090';
 import {makeCharacter} from './avatar-fallback.js?v=011';
 import './motion.js?v=010';
+import './snapshots.js?v=100rc1';
+const snapshots=globalThis.FrozenSnapshots;
 const {advance,blocked}=globalThis.FrozenMotion;
 const models={luna:'sophia',monie:'mia',tifa:'priya',trixie:'emma',guest:'olivia'};
 const roleNames={cook:'Cocinera',waiter:'Mesera',cashier:'Cajera',marketing:'Marketing'};
 const clamp=T.MathUtils.clamp, smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 export async function createGame(host,initial,onAction){
- const res=await fetch('/shop-layout.json?v=060');if(!res.ok)throw Error('No se pudo cargar el plano');const layout=await res.json();const kRes=await fetch('/kitchen-config.json?v=070');if(!kRes.ok)throw Error('No se pudo cargar la cocina');const kConfig=await kRes.json();const sRes=await fetch('/service-config.json?v=080');if(!sRes.ok)throw Error('No se pudo cargar el servicio');const serviceConfig=await sRes.json();const mRes=await fetch('/marketing-config.json?v=090');if(!mRes.ok)throw Error('No se pudo cargar Marketing');const marketingConfig=await mRes.json();
+ const [layout,kConfig,serviceConfig,marketingConfig]=await Promise.all(['/shop-layout.json?v=060','/kitchen-config.json?v=070','/service-config.json?v=080','/marketing-config.json?v=090'].map(async url=>{const r=await fetch(url);if(!r.ok)throw Error('No se pudo cargar '+url);return r.json();}));
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  host.prepend(renderer.domElement);renderer.domElement.setAttribute('aria-label','Establecimiento FrozenDrink en tres dimensiones');
@@ -45,7 +47,7 @@ export async function createGame(host,initial,onAction){
 
  const overlay=document.createElement('div');overlay.className='fd-cinema';overlay.innerHTML='<div class="fd-letterbox top"></div><div class="fd-letterbox bottom"></div><div class="fd-cinema-copy"><span>FROZEN DRINK • TEMPORADA 01</span><strong></strong><small></small></div>';host.append(overlay);
  const nameLayer=document.createElement('div');nameLayer.className='fd-names';host.append(nameLayer);
- const avatars=new Map(),keys=new Set();let room=initial,offset=(room.game.serverNow||Date.now())-Date.now(),dead=false,frame=0,last=performance.now(),shadowCounter=0,selected=false;
+ const avatars=new Map(),keys=new Set();let room=initial,offset=(room.game.serverNow||Date.now())-Date.now(),dead=false,frame=0,last=performance.now(),shadowCounter=0,selected=false,lastSnapshot=performance.now(),lastServerTime=initial.game.serverNow||Date.now(),targetOffset=offset,history=[],quality=2,frameMean=16.7,qualityAt=performance.now(),lastStats=0,lastBoard=0,lastSize=0,width=host.clientWidth,height=host.clientHeight;
  function makeAvatar(p){
   const character=makeCharacter(models[p.character]||'sophia'),root=new T.Group(),model=character.root;
   const b=new T.Box3().setFromObject(model),size=b.getSize(v(0,0,0)),center=b.getCenter(v(0,0,0)),scale=1.68/Math.max(size.y,.01);
@@ -54,16 +56,25 @@ export async function createGame(host,initial,onAction){
   const ring=new T.Mesh(new T.RingGeometry(.27,.35,32),new T.MeshBasicMaterial({color:p.id===room.you?0xffffff:0xef64a8,side:T.DoubleSide,transparent:true,opacity:.75}));ring.rotation.x=-Math.PI/2;ring.position.y=.035;root.add(ring);scene.add(root);
   root.position.set(p.pos?.x||0,0,p.pos?.z||0);
   const tag=document.createElement('span');tag.className='fd-name'+(p.id===room.you?' self':'');tag.textContent=p.name+(p.bot?' · BOT':'');nameLayer.append(tag);
-  const a={root,model,character,centered,ring,tag,p,phase:Math.random()*6,pred:{...p.pos},received:performance.now()};avatars.set(p.id,a);return a;
+  const a={root,model,character,centered,ring,tag,p,phase:Math.random()*6,pred:{...p.pos},received:performance.now(),buffer:[],auth:null,correction:null,visualX:p.pos?.x||0,visualZ:p.pos?.z||0};avatars.set(p.id,a);return a;
  }
- function reconcile(next){room=next;offset=(next.game.serverNow||Date.now())-Date.now();for(const p of next.players){const a=avatars.get(p.id)||makeAvatar(p);a.p=p;a.received=performance.now();}for(const [id,a] of avatars){if(!next.players.some(p=>p.id===id)){scene.remove(a.root);dispose(a.root);a.tag.remove();avatars.delete(id);}}}
+
+ function pushPoses(packet){
+  if(packet.roundKey!==room.game.introAt)return;
+  const time=packet.serverNow;if(!Number.isFinite(time))return;
+  if(time>=lastServerTime){lastServerTime=time;lastSnapshot=performance.now();const stats=window.FrozenNet?.stats();targetOffset=time-Date.now()+(stats?.mode==='ws'?(stats.rtt||100)/2:30);}
+  for(const data of packet.poses){const a=avatars.get(data.id);if(!a||!snapshots.push(a.buffer,time,data.pos))continue;a.received=performance.now();a.auth={time,pose:data.pos,ack:data.ack};}
+ }
+ function reconcile(next){room=next;for(const p of next.players){const a=avatars.get(p.id)||makeAvatar(p);a.p=p;}for(const [id,a] of avatars){if(!next.players.some(p=>p.id===id)){scene.remove(a.root);dispose(a.root);a.tag.remove();avatars.delete(id);}}pushPoses({roundKey:next.game.introAt,serverNow:next.game.serverNow||Date.now(),poses:next.players.filter(p=>p.pos).map(p=>({id:p.id,pos:p.pos,ack:p.motionAck||0}))});}
+
  reconcile(initial);
  const me=()=>room.players.find(p=>p.id===room.you);
  function motion(){const active=room.phase==='playing'&&Date.now()+offset>=room.game.starts;let x=0,z=0;if(active&&!marketing.locked()){x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);z=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);}return {x,z,run:keys.has('ShiftLeft')||keys.has('ShiftRight')};}
  function keydown(e){if(e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;const danceKey={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'}[e.code];if(danceKey&&marketing.locked()){e.preventDefault();if(!e.repeat)marketing.use(danceKey);return;}if(/^(Key[WASDEFQ]|Arrow|Shift|Digit[1-8])/.test(e.code)){e.preventDefault();keys.add(e.code);}if(!e.repeat&&['KeyR','KeyT','KeyG'].includes(e.code)){e.preventDefault();onAction({emote:{KeyR:'dance',KeyT:'wave',KeyG:'cheer'}[e.code]});return;}if(!e.repeat){const key=e.code==='KeyE'?'E':e.code==='KeyF'?'F':e.code==='KeyQ'?'Q':/^Digit[1-8]$/.test(e.code)?e.code.slice(-1):null;if(key&&!marketing.use(key)&&!kitchen.use(key)&&!service.use(key)&&key==='E')onAction();}}
  function keyup(e){keys.delete(e.code);}const clear=()=>keys.clear();window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
  const touch=document.createElement('div');touch.className='fd-touch';for(const [key,label] of [['KeyW','↑'],['KeyA','←'],['KeyS','↓'],['KeyD','→'],['KeyE','E']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',key==='KeyE'?'Interactuar':label);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(key==='KeyE'){if(!marketing.use('E')&&!kitchen.use('E')&&!service.use('E'))onAction();}else if(marketing.locked()){marketing.use(({KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right'})[key]);}else keys.add(key);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(key);touch.append(b);}host.append(touch);
- function resize(){const w=host.clientWidth,h=host.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}}const ro=new ResizeObserver(resize);ro.observe(host);resize();
+ function resize(){width=host.clientWidth;height=host.clientHeight;if(width&&height){renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();}}const ro=new ResizeObserver(resize);ro.observe(host);resize();
+ const meter=document.createElement('button');meter.type='button';meter.className='fd-performance';meter.title='Cambiar calidad gráfica';host.append(meter);const tiers=[{name:'Ligera',ratio:.65,shadow:0},{name:'Equilibrada',ratio:.9,shadow:15},{name:'Alta',ratio:1.2,shadow:7}];let automatic=true;function applyQuality(q){quality=q;const tier=tiers[q];renderer.setPixelRatio(Math.min(devicePixelRatio||1,tier.ratio));renderer.shadowMap.enabled=!!tier.shadow;renderer.shadowMap.needsUpdate=true;resize();}meter.onclick=()=>{if(automatic){automatic=false;applyQuality((quality+2)%3);}else if(quality>0)applyQuality(quality-1);else{automatic=true;applyQuality(2);}qualityAt=performance.now();};applyQuality(2);
  const camshots=[
   {p:v(13,7,18),a:v(3,1.8,5),to:v(7,4.6,12),at:v(4,1.7,7)},
   {p:v(7,4.6,12),a:v(4,1.7,7),to:v(10,9,1),at:v(-3,1.1,-5)},
@@ -77,24 +88,38 @@ export async function createGame(host,initial,onAction){
   overlay.classList.add('visible');overlay.querySelector('strong').textContent=title;overlay.querySelector('small').textContent=subtitle;
  }
  function update(){
-  if(dead)return;frame=requestAnimationFrame(update);const n=performance.now(),dt=Math.min(.05,(n-last)/1000);last=n;if(document.hidden)return;
+  if(dead)return;frame=requestAnimationFrame(update);const n=performance.now(),raw=n-last,dt=Math.min(.10,Math.max(0,raw/1000));last=n;if(document.hidden)return;
+  if(raw<250){frameMean=frameMean*.95+raw*.05;}if(automatic&&n-qualityAt>5000){if(frameMean>24&&quality>0){applyQuality(quality-1);qualityAt=n;}else if(frameMean<17.4&&quality<2&&n-qualityAt>15000){applyQuality(quality+1);qualityAt=n;}}
+  offset+=(targetOffset-offset)*Math.min(1,dt*3);
   const now=Date.now()+offset,g=room.game,t=now/1000,elapsed=Math.max(0,(now-g.introAt)/1000),active=room.phase==='playing'&&now>=g.starts;
-  shop.update(t,smooth((elapsed-3)/2),active,g.stock,g.broken,g.upgrades);if(g.theme){scene.background.lerp(tint,.015);scene.fog.color.copy(scene.background);fill.color.lerp(tint,.02);sun.color.lerp(sunTint,.025);}updateBoard(now);
+  shop.update(t,smooth((elapsed-3)/2),active,g.stock,g.broken,g.upgrades);if(g.theme){scene.background.lerp(tint,.015);scene.fog.color.copy(scene.background);fill.color.lerp(tint,.02);sun.color.lerp(sunTint,.025);}if(n-lastBoard>125){lastBoard=n;updateBoard(now);}
   for(const a of avatars.values()){
-   const p=a.p.pos;if(!p)continue;const self=a.p.id===room.you,blend=1-Math.exp(-dt*(self?16:12));let pose=p;
+   const p=a.auth?.pose||a.p.pos;if(!p)continue;const self=a.p.id===room.you,stats=window.FrozenNet?.stats(),age=n-lastSnapshot,blend=1-Math.exp(-dt*14);let pose=p;
    if(self&&active){
-    const input=motion(),pred=a.pred;if(!Number.isFinite(pred.x)||Math.hypot(pred.x-p.x,pred.z-p.z)>2.8)Object.assign(pred,p);
-    // Predict on the very first rendered frame after a key event, never wait for a network request.
-    pred.speedFactor=g.upgrades?.speed||1;advance(pred,input,dt,layout);
-    // Correct gradually against the server snapshot, with a short bounded extrapolation.
-    const lag=Math.min(.17,.055+(n-a.received)/1000),serverX=p.x+(p.vx||0)*lag,serverZ=p.z+(p.vz||0)*lag;
-    const sx=blocked(layout,serverX,p.z)?p.x:serverX,sz=blocked(layout,sx,serverZ)?p.z:serverZ;
-    const ex=sx-pred.x,ez=sz-pred.z,err=Math.hypot(ex,ez),held=Math.hypot(input.x,input.z)>.01;
-    const sameDirection=!held||input.x*(p.vx||0)+input.z*(p.vz||0)>0.2;
-    const correction=err>(held?.23:.045)?Math.min(1,dt*(held?(sameDirection?3.6:1.0):8),dt*(held?1.35:2.6)/Math.max(err,.001)):0;
-    if(!blocked(layout,pred.x+ex*correction,pred.z))pred.x+=ex*correction;if(!blocked(layout,pred.x,pred.z+ez*correction))pred.z+=ez*correction;
-    pose=pred;a.root.position.x=pred.x;a.root.position.z=pred.z;
-   }else{if(self)Object.assign(a.pred,p);a.root.position.x=T.MathUtils.lerp(a.root.position.x,p.x,blend);a.root.position.z=T.MathUtils.lerp(a.root.position.z,p.z,blend);}
+    const input=age>1200?{x:0,z:0,run:false}:motion(),pred=a.pred;
+    if(!Number.isFinite(pred.x))Object.assign(pred,p);
+    history.push({time:now,input});while(history.length>180||history.length>1&&history[0].time<now-1800)history.shift();
+    pred.speedFactor=g.upgrades?.speed||1;
+    advance(pred,input,dt,layout);
+    // A correction is calculated only on a fresh authoritative snapshot.
+    if(a.auth&&a.lastCorrected!==a.auth.time){
+     a.lastCorrected=a.auth.time;const expected=snapshots.predict({...p,speedFactor:pred.speedFactor},a.auth.time,now,history,advance,layout);
+     const ex=expected.x-pred.x,ez=expected.z-pred.z,err=Math.hypot(ex,ez);
+     if(err>5.5){Object.assign(pred,expected);a.correction=null;}else a.correction={x:ex,z:ez};
+    }
+    if(a.correction&&age<1200){const c=a.correction,err=Math.hypot(c.x,c.z),factor=err>.045?Math.min(1,dt*5,dt*2.2/err):0,dx=c.x*factor,dz=c.z*factor;
+     if(!blocked(layout,pred.x+dx,pred.z)){pred.x+=dx;c.x-=dx;}else c.x=0;
+     if(!blocked(layout,pred.x,pred.z+dz)){pred.z+=dz;c.z-=dz;}else c.z=0;
+    }
+    pose=pred;
+    a.root.position.x=T.MathUtils.lerp(a.root.position.x,pred.x,Math.min(1,dt*28));a.root.position.z=T.MathUtils.lerp(a.root.position.z,pred.z,Math.min(1,dt*28));
+   }else{
+    if(self)Object.assign(a.pred,p);
+    pose=self?p:(snapshots.sample(a.buffer,now-(stats?.delay||140),120)||p);
+    // Extrapolation is bounded and may not cross furniture.
+    if(blocked(layout,pose.x,pose.z))pose={...pose,x:p.x,z:p.z};
+    a.root.position.x=T.MathUtils.lerp(a.root.position.x,pose.x,blend);a.root.position.z=T.MathUtils.lerp(a.root.position.z,pose.z,blend);
+   }
    const angle=Math.atan2(Math.sin(pose.yaw-a.root.rotation.y),Math.cos(pose.yaw-a.root.rotation.y));a.root.rotation.y+=angle*(1-Math.exp(-dt*14));
    const voiceLevel=window.FrozenVoice?.level(a.p.id)||0;const gesture=active&&a.p.emote?.until>now?a.p.emote.kind:null;const work=active?a.p.prep?.task?.kind:null;a.tag.classList.toggle('fd-speaking',voiceLevel>.075);
    a.character.animate(t+a.phase,active&&pose.moving,pose.run,active?(pose.speed||0):0,Boolean(a.p.prep?.size||a.p.delivery),active&&g.marketing?.challenge?.owner===a.p.id&&['dance','live'].includes(g.marketing.challenge.kind),{voice:voiceLevel,gesture,work});a.ring.material.opacity=self?.85:.35;
@@ -108,11 +133,11 @@ export async function createGame(host,initial,onAction){
   }
   camera.updateMatrixWorld();
   for(const a of avatars.values()){
-   const p=a.root.position.clone().add(v(0,1.94,0)).project(camera);a.tag.style.transform='translate(-50%,-50%) translate('+((p.x*.5+.5)*host.clientWidth)+'px,'+((-p.y*.5+.5)*host.clientHeight)+'px)';a.tag.hidden=elapsed<6||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1;
+   const p=a.root.position.clone().add(v(0,1.94,0)).project(camera);a.tag.style.transform='translate(-50%,-50%) translate('+((p.x*.5+.5)*width)+'px,'+((-p.y*.5+.5)*height)+'px)';a.tag.hidden=elapsed<6||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1;
   }
-  if(++shadowCounter%7===0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);
+  if(tiers[quality].shadow&&++shadowCounter%tiers[quality].shadow===0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);if(n-lastStats>1000){lastStats=n;const q=window.FrozenNet?.stats();meter.textContent=Math.round(1000/Math.max(1,frameMean))+' FPS · '+(q?.mode==='ws'?q.rtt+' ms':'HTTP')+' · '+tiers[quality].name+(automatic?' AUTO':'');meter.classList.toggle('fd-net-slow',n-lastSnapshot>800);meter.title=(n-lastSnapshot>800?'Reconectando: la imagen continúa localmente. ':'')+'Clic para cambiar calidad. Jitter: '+(q?.jitter||0)+' ms';}
  }
  update();
- return {update:reconcile,motion,destroy(){if(dead)return;dead=true;cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);kitchen.destroy();service.destroy();marketing.destroy();effects.destroy();dispose(scene);renderer.dispose();renderer.domElement.remove();overlay.remove();nameLayer.remove();touch.remove();}};
+ return {update:reconcile,pushPoses,motion,destroy(){if(dead)return;dead=true;cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);kitchen.destroy();service.destroy();marketing.destroy();effects.destroy();dispose(scene);renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();meter.remove();overlay.remove();nameLayer.remove();touch.remove();}};
 }
 function dispose(root){const gs=new Set(),ms=new Set(),ts=new Set();root.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){ms.add(m);for(const val of Object.values(m))if(val?.isTexture)ts.add(val);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
