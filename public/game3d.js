@@ -3,6 +3,7 @@ import {buildShop} from './shop.js?v=090';
 import {createKitchen} from './kitchen3d.js?v=090';
 import {createService} from './service3d.js?v=080';
 import {createMarketing} from './marketing3d.js?v=090';
+import {createEffects} from './effects.js?v=090';
 import {makeCharacter} from './avatar-fallback.js?v=090';
 import './motion.js?v=061';
 const {advance,blocked}=globalThis.FrozenMotion;
@@ -21,7 +22,7 @@ export async function createGame(host,initial,onAction){
  const sun=new T.DirectionalLight(0xfff0e4,3);sun.position.set(9,19,13);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-15,right:15,top:14,bottom:-14,near:1,far:45});sun.shadow.normalBias=.045;sun.shadow.bias=-.0003;scene.add(sun);
  const fill=new T.DirectionalLight(0xf3d1fa,1.0);fill.position.set(-8,10,-7);scene.add(fill);
  const ground=new T.Mesh(new T.PlaneGeometry(160,160),new T.MeshStandardMaterial({color:0xdcb6cd,roughness:.92}));ground.rotation.x=-Math.PI/2;ground.position.y=-.44;ground.receiveShadow=true;scene.add(ground);
- const shop=buildShop(scene,layout);const kitchen=createKitchen(scene,host,kConfig,d=>onAction(d));const service=createService(scene,host,serviceConfig,kConfig,d=>onAction(d));const marketing=createMarketing(scene,host,marketingConfig,d=>onAction(d));
+ const shop=buildShop(scene,layout);const kitchen=createKitchen(scene,host,kConfig,d=>onAction(d));const service=createService(scene,host,serviceConfig,kConfig,d=>onAction(d));const marketing=createMarketing(scene,host,marketingConfig,d=>onAction(d));const effects=createEffects(host);const tint=new T.Color(initial.game.theme?.color||'#f3b5d7'),sunTint=new T.Color(initial.game.round===6?'#ff7c91':'#fff0e4');
  // Actual world-space order display: a live texture attached to the player's work station.
  const boardCanvas=document.createElement('canvas');boardCanvas.width=768;boardCanvas.height=384;const boardCtx=boardCanvas.getContext('2d');
  const boardTex=new T.CanvasTexture(boardCanvas);boardTex.colorSpace=T.SRGBColorSpace;
@@ -78,7 +79,7 @@ export async function createGame(host,initial,onAction){
  function update(){
   if(dead)return;frame=requestAnimationFrame(update);const n=performance.now(),dt=Math.min(.05,(n-last)/1000);last=n;if(document.hidden)return;
   const now=Date.now()+offset,g=room.game,t=now/1000,elapsed=Math.max(0,(now-g.introAt)/1000),active=room.phase==='playing'&&now>=g.starts;
-  shop.update(t,smooth((elapsed-3)/2),active,g.stock,g.broken);if(g.theme){const tint=new T.Color(g.theme.color);scene.background.lerp(tint,.015);scene.fog.color.copy(scene.background);fill.color.lerp(tint,.02);sun.color.lerp(g.round===6?new T.Color('#ff7c91'):new T.Color('#fff0e4'),.025);}updateBoard(now);
+  shop.update(t,smooth((elapsed-3)/2),active,g.stock,g.broken);if(g.theme){scene.background.lerp(tint,.015);scene.fog.color.copy(scene.background);fill.color.lerp(tint,.02);sun.color.lerp(sunTint,.025);}updateBoard(now);
   for(const a of avatars.values()){
    const p=a.p.pos;if(!p)continue;const self=a.p.id===room.you,blend=1-Math.exp(-dt*(self?16:12));let pose=p;
    if(self&&active){
@@ -97,7 +98,7 @@ export async function createGame(host,initial,onAction){
    const angle=Math.atan2(Math.sin(pose.yaw-a.root.rotation.y),Math.cos(pose.yaw-a.root.rotation.y));a.root.rotation.y+=angle*(1-Math.exp(-dt*14));
    a.character.animate(t+a.phase,active&&pose.moving,pose.run,active?(pose.speed||0):0,Boolean(a.p.prep?.size||a.p.delivery),active&&g.marketing?.challenge?.owner===a.p.id&&['dance','live'].includes(g.marketing.challenge.kind));a.ring.material.opacity=self?.85:.35;
   }
-  kitchen.update(room,avatars,now,active);service.update(room,avatars,now,active);marketing.update(room,avatars,now,active);
+  kitchen.update(room,avatars,now,active);service.update(room,avatars,now,active);marketing.update(room,avatars,now,active);effects.update(room,avatars.get(room.you),now,active);
   if(elapsed<15&&room.phase==='playing')cinematic(elapsed);else{
    const first=!selected;selected=true;overlay.classList.toggle('visible',elapsed<15.8&&room.phase==='playing');if(elapsed<15.8){overlay.querySelector('strong').textContent='¡ABRIMOS, REINAS!';overlay.querySelector('small').textContent='';}
    const a=avatars.get(room.you),p=a?.root.position||v(0,0,0),wide=camera.aspect<1.1?1.25:1;
@@ -111,6 +112,6 @@ export async function createGame(host,initial,onAction){
   if(++shadowCounter%7===0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);
  }
  update();
- return {update:reconcile,motion,destroy(){if(dead)return;dead=true;cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);kitchen.destroy();service.destroy();marketing.destroy();dispose(scene);renderer.dispose();renderer.domElement.remove();overlay.remove();nameLayer.remove();touch.remove();}};
+ return {update:reconcile,motion,destroy(){if(dead)return;dead=true;cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);kitchen.destroy();service.destroy();marketing.destroy();effects.destroy();dispose(scene);renderer.dispose();renderer.domElement.remove();overlay.remove();nameLayer.remove();touch.remove();}};
 }
 function dispose(root){const gs=new Set(),ms=new Set(),ts=new Set();root.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){ms.add(m);for(const val of Object.values(m))if(val?.isTexture)ts.add(val);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
