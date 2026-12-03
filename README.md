@@ -1,4 +1,4 @@
-# FrozenDrink 0.5.2
+# FrozenDrink 0.6
 
 Lobby y menú con transiciones; salas privadas de 1–5 participantes; selección de personaje y rol, estado lista, bots para roles vacantes; ronda de prueba de comandas sincronizada por el servidor. No incluye aún el mapa 3D jugable ni las mecánicas completas de cocina, cambio, etc.
 
@@ -13,3 +13,12 @@ Lobby y menú con transiciones; salas privadas de 1–5 participantes; selecció
 
 ## Local
 `npm install`, luego `npm start`, abrir http://localhost:3000. `npm test` comprueba lógica del servidor. No abras el HTML como file://.
+
+
+## V0.6 – La gran inauguración
+- Mapa procedural 3D de 20 × 16 unidades, fachada y puertas animadas, 8 máquinas, caja, nevera, almacén, toppings, 4 mesas, sillas, estudio de marketing y decoración. Materiales, iluminación, geometría redondeada y agrupación de mallas; no depende de modelos externos.
+- Introducción sincronizada de 15 segundos y ronda de 180 segundos completos. Cámara de seguimiento, WASD/flechas, Shift y E. Controles táctiles y minimapa.
+- Movimiento validado por servidor a 20 Hz, sincronización HTTP de posiciones cada 125 ms, interpolación remota, predicción local y colisiones contra mobiliario. No es Socket.IO ni Rapier. Los clientes y bots tienen movimiento inicial simplificado.
+- Las acciones de las comandas existentes siguen disponibles en HUD; E usa la acción rápida del rol cerca de la estación. No hay todavía preparación ingrediente por ingrediente, caja física, ocho rondas completas o voz.
+- Banda sonora: catálogo en public/assets/round-soundtrack.json. Colocar los 8 archivos MP3 con los nombres indicados en public/assets/rounds/. El reproductor usa 50% por defecto y bucle, con control individual. La primera ronda utiliza Milky Way si el archivo está disponible; el catálogo para las otras 7 rondas queda preparado. No se incluyen los MP3 en este commit.
+- npm test ejecuta pruebas de servidor y movimiento. Se requiere navegador con WebGL2; si falla, el HUD de comandas se mantiene accesible.
