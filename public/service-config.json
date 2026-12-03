@@ -1,8 +1,8 @@
 {
   "cashier": {
     "x": 6.2,
-    "z": 1.8,
-    "reach": 1.4
+    "z": -1.35,
+    "reach": 1.15
   },
   "pickup": {
     "x": -0.6,
@@ -12,31 +12,73 @@
   "tables": [
     {
       "id": 1,
-      "x": -6.4,
-      "z": 1.8,
-      "serviceX": -6.4,
-      "serviceZ": 3.45
+      "x": -15,
+      "z": 2,
+      "serviceX": -15,
+      "serviceZ": 3.65
     },
     {
       "id": 2,
-      "x": -2.6,
-      "z": 1.8,
-      "serviceX": -2.6,
-      "serviceZ": 3.45
+      "x": -11.6,
+      "z": 2,
+      "serviceX": -11.6,
+      "serviceZ": 3.65
     },
     {
       "id": 3,
-      "x": -6.4,
-      "z": 5.3,
-      "serviceX": -6.4,
-      "serviceZ": 6.98
+      "x": -8.2,
+      "z": 2,
+      "serviceX": -8.2,
+      "serviceZ": 3.65
     },
     {
       "id": 4,
-      "x": -2.6,
-      "z": 5.3,
-      "serviceX": -2.6,
-      "serviceZ": 6.98
+      "x": -4.8,
+      "z": 2,
+      "serviceX": -4.8,
+      "serviceZ": 3.65
+    },
+    {
+      "id": 5,
+      "x": -1.4,
+      "z": 2,
+      "serviceX": -1.4,
+      "serviceZ": 3.65
+    },
+    {
+      "id": 6,
+      "x": -15,
+      "z": 7,
+      "serviceX": -15,
+      "serviceZ": 8.65
+    },
+    {
+      "id": 7,
+      "x": -11.6,
+      "z": 7,
+      "serviceX": -11.6,
+      "serviceZ": 8.65
+    },
+    {
+      "id": 8,
+      "x": -8.2,
+      "z": 7,
+      "serviceX": -8.2,
+      "serviceZ": 8.65
+    },
+    {
+      "id": 9,
+      "x": -4.8,
+      "z": 7,
+      "serviceX": -4.8,
+      "serviceZ": 8.65
+    },
+    {
+      "id": 10,
+      "x": -1.4,
+      "z": 7,
+      "serviceX": -1.4,
+      "serviceZ": 8.65
     }
   ]
 }
