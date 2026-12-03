@@ -172,3 +172,21 @@ test('V1.0: state revisions monotonic across reads and actions',()=>{
  const a=create(),x=action('state',a).room,y=action('ready',{...a,ready:true}).room,z=action('state',a).room;
  assert.ok(x.revision<y.revision&&y.revision<z.revision);rooms.clear();
 });
+
+test('V1.0.1: solo always fills the five roles/characters regardless of chosen role',()=>{
+ for(const role of ['cook','waiter','cashier','marketing']){
+  const a=create('solo');action('select',{...a,role});action('ready',{...a,ready:true});const r=action('start',a).room;
+  assert.equal(r.players.length,5);assert.equal(r.players.filter(p=>p.bot).length,4);assert.equal(r.players.filter(p=>p.role==='cook').length,2);
+  assert.equal(r.players.filter(p=>p.role==='waiter').length,1);assert.equal(r.players.filter(p=>p.role==='cashier').length,1);assert.equal(r.players.filter(p=>p.role==='marketing').length,1);assert.equal(new Set(r.players.map(p=>p.character)).size,5);assert.equal(r.players.find(p=>p.id===r.you).role,role);rooms.clear();
+ }
+});
+test('V1.0.1: first person camera controls preserve directions and diagonal magnitude',()=>{
+ const C=require('../public/camera-controls.js'),eps=.000001;
+ for(const yaw of [0,Math.PI/2,Math.PI,3*Math.PI/2,1.234]){
+  const f=C.relative(0,-1,yaw),r=C.relative(1,0,yaw),d=C.relative(1,-1,yaw);
+  assert.ok(Math.abs(f.x-Math.sin(yaw))<eps&&Math.abs(f.z-Math.cos(yaw))<eps);
+  assert.ok(Math.abs(f.x*r.x+f.z*r.z)<eps);assert.ok(Math.abs(Math.hypot(d.x,d.z)-Math.SQRT2)<eps);
+ }
+ assert.ok(C.relative(1,0,Math.PI).x>.99);assert.ok(C.relative(0,-1,Math.PI).z<-.99);
+ assert.ok(C.look(Math.PI,0,100,0).yaw<Math.PI);assert.equal(C.look(0,0,0,99999).pitch,-1.15);
+});
