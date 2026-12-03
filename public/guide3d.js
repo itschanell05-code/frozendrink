@@ -37,7 +37,7 @@ export function createGuide(scene,host,cfg){
   let dx=view.dot(right),dy=-view.dot(up);if(Math.hypot(dx,dy)<.08){dy=view.dot(dir)>0?-1:1;dx=0;}if(Math.abs(dy)<.12&&view.dot(dir)<0)dy=.35;
   const angle=Math.atan2(dy,dx)*180/Math.PI+90;
   // Keep the compass centered below the top bar rather than overlapping action panels.
-  arrow.hidden=false;arrow.style.left='50%';arrow.style.top='clamp(118px, 23%, 170px)';arrow.querySelector('svg').style.transform='rotate('+angle+'deg)';arrow.querySelector('small').textContent=t.label+' · '+distance.toFixed(1)+' m';
+  arrow.hidden=false;arrow.style.left='50%';arrow.style.top=Math.min(h*.62,panel.offsetTop+panel.offsetHeight+8)+'px';arrow.querySelector('svg').style.transform='rotate('+angle+'deg)';arrow.querySelector('small').textContent=t.label+' · '+distance.toFixed(1)+' m';
  }
  return {update,destroy(){dead=true;clear();panel.remove();label.remove();arrow.remove();focus.remove();scene.remove(ring);ring.geometry.dispose();ring.material.dispose();}};
 }
