@@ -39,3 +39,6 @@ Lobby y menú con transiciones; salas privadas de 1–5 participantes; selecció
 - Audio: se detiene la pista del lobby y se reproduce /assets/rounds/round-01.mp3 a round-08.mp3 según la ronda, al 50%, en bucle. Si falta el archivo, continúa en silencio. Los ocho binarios no se incluyen todavía; deben subirse a public/assets/rounds/ con esos nombres.
 - Clientes 3D estilizados con rutas predeterminadas, cola y cuatro mesas; caja con pagos ficticios en efectivo/tarjeta, validación de cambio, recogida de vasos, entrega a la mesa correcta y limpieza. Proximidad y estados validados en servidor. Bots temporizados, sin navegación avanzada.
 - Mantiene cocina, cinemática, movimiento y salas. Pendiente validación visual WebGL, reproducción con los MP3 reales y balance de partidas.
+
+## V0.8.1 — Audio real
+Los ocho MP3 originales subidos a la raíz se conectan mediante rutas de audio permitidas, con soporte de peticiones Range. La pista del lobby se sustituye por la pista de la ronda elegida, al 50%. El catálogo de rutas está en public/rounds.json.
