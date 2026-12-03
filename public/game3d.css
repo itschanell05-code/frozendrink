@@ -114,3 +114,17 @@ body.fd-playing{overflow:hidden;overscroll-behavior:none}
 .fd-reticle[hidden],.fd-look-hint[hidden]{display:none!important}
 @media(max-width:650px){.fd-playing .fd-gamebar .fd-view-toggle{font-size:10px;padding:6px}.fd-playing .fd-arena:not(.fd-finished) .fd-hud{width:min(210px,45vw);right:6px;bottom:6px}.fd-mini-score{font-size:9px;gap:3px;flex-wrap:wrap}.fd-playing .fd-work.fd-compact .order{display:grid;grid-template-columns:minmax(0,1fr) auto}.fd-playing .fd-work.fd-compact .order button{align-self:center}.fd-playing .fd-kitchen{width:min(210px,44vw);bottom:110px}.fd-look-hint{bottom:100px;max-width:48vw;white-space:normal;text-align:center}.fd-playing .fd-controls{max-width:50vw}}
 @media(pointer:coarse){.fd-playing .fd-kitchen{bottom:155px}}
+
+/* Neon expansion: readable cashier controls integrated into the scene. */
+.fd-playing .fd-kitchen.fd-cashier{width:min(420px,43vw);bottom:60px;left:20px;border:0;box-shadow:none;border-radius:0;padding:18px 24px 18px 12px;background:linear-gradient(90deg,#281b2deb 0%,#452139cb 72%,#45213900 100%);backdrop-filter:none;gap:10px}
+.fd-cashier>strong{font-size:clamp(20px,2.6vw,32px)!important;text-shadow:0 2px 5px #1f1426}
+.fd-pos-order{font-size:13px;color:#ffe1ee;font-weight:700}
+.fd-pos-money{display:flex;gap:20px;flex-wrap:wrap}.fd-pos-money>div{display:grid;gap:4px}.fd-pos-money small{font-size:10px;letter-spacing:.1em}.fd-pos-money strong{font-size:clamp(23px,3vw,38px)!important;color:#b9ffdf!important;font-variant-numeric:tabular-nums}
+.fd-playing .fd-cashier input{font-size:clamp(19px,2.2vw,27px);font-weight:800;padding:13px;border:0;border-bottom:2px solid #ffb4dc;border-radius:5px;background:#fff2;color:white}
+.fd-playing .fd-cashier button{font-size:15px;padding:13px;background:linear-gradient(100deg,#d74796,#ad397c);border:1px solid #ffa7d5;max-width:100%}
+.fd-step-hint{font-size:11px;color:#9ff2d4;font-weight:750;padding:5px 6px;border-left:2px solid #7cdcb3;background:#80e9c012}
+.fd-bot-manager{display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid #dba2c9;border-radius:12px;background:#ffffff70}
+.fd-bot-auto{display:flex;align-items:center;gap:6px;font-size:12px}.fd-bot-auto input{width:auto;accent-color:#cb488b}
+.fd-bot-fields{display:grid;grid-template-columns:1fr 1.3fr;gap:7px}.fd-bot-fields label{display:grid;gap:4px;font-size:11px}.fd-bot-fields select{width:100%;min-width:0;font:inherit;padding:7px;border-radius:8px;border:1px solid #e1b8d2;background:#fff;color:#532741}
+.fd-bot-buttons{display:flex;flex-wrap:wrap;gap:6px}.fd-bot-manager small{font-size:11px;color:#845571}.player-row .smallbtn{font-size:10px;padding:5px}
+@media(max-width:650px){.fd-playing .fd-kitchen.fd-cashier{width:48vw;bottom:100px;left:5px;padding:9px;gap:6px}.fd-pos-money{gap:7px}.fd-pos-money strong{font-size:19px!important}.fd-playing .fd-cashier button{font-size:12px;padding:9px}.fd-playing .fd-cashier input{font-size:15px;padding:7px}}
