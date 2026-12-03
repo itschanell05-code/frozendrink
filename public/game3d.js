@@ -76,7 +76,7 @@ export async function createGame(host,initial,onAction){
  function update(){
   if(dead)return;frame=requestAnimationFrame(update);const n=performance.now(),dt=Math.min(.05,(n-last)/1000);last=n;if(document.hidden)return;
   const now=Date.now()+offset,g=room.game,t=now/1000,elapsed=Math.max(0,(now-g.introAt)/1000),active=room.phase==='playing'&&now>=g.starts;
-  shop.update(t,smooth((elapsed-3)/2),active);updateBoard(now);
+  shop.update(t,smooth((elapsed-3)/2),active,g.stock);updateBoard(now);
   for(const a of avatars.values()){
    const p=a.p.pos;if(!p)continue;const self=a.p.id===room.you,blend=1-Math.exp(-dt*(self?16:12));let pose=p;
    if(self&&active){
