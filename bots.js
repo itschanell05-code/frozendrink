@@ -44,7 +44,7 @@ function plan(r,p,now){
   const dirty=g.tables.find(t=>t.state==='dirty');if(dirty){const t=service.cfg.tables.find(t=>t.id===dirty.id);return {target:{x:t.serviceX,z:t.serviceZ},act:()=>service.interact(r,p,{kind:'clean',table:t.id},now)};}
   const o=g.orders.find(o=>o.state==='waiter');return {target:service.cfg.pickup,act:o?()=>service.interact(r,p,{kind:'pickup',id:o.id},now):null};
  }
- return {target:marketing.cfg.studio,act:()=>marketing.bot(r,p,now)};
+ const i=r.players.filter(x=>x.role==='marketing').indexOf(p);return {target:i===1?{x:7.9,z:-3.6}:marketing.cfg.studio,act:()=>marketing.bot(r,p,now)};
 }
 function tick(r,p,now,dt){
  try{const a=plan(r,p,now);if(!a?.target){stop(p,dt);return;}if(a.wait){stop(p,dt);return;}if(walk(p,a.target,dt,now)&&a.act&&now>=(p.nextBotAction||0)){p.nextBotAction=now+650;a.act();}}catch{p.nextBotAction=now+800;stop(p,dt);}
