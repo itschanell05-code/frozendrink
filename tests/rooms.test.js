@@ -18,3 +18,15 @@ test('V0.6: sincronización de apertura, posiciones iniciales, movimiento y lím
  assert.ok(!Object.hasOwn(action('state',a).room.players[0],'input'));
  rooms.clear();
 });
+
+test('V0.6.1: movimiento continuo, diagonal normalizada y frenado',()=>{
+ const {advance,blocked}=require('../public/motion.js'),layout=require('../public/shop-layout.json');
+ const base={x:0,z:0,yaw:0,vx:0,vz:0},a={...base},b={...base};
+ for(let i=0;i<30;i++){advance(a,{x:1,z:0},1/60,layout);advance(b,{x:1,z:1},1/60,layout);}
+ assert.ok(Math.abs(Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))<.01);
+ assert.ok(b.x>0&&b.z>0);
+ const before=a.x;for(let i=0;i<60;i++)advance(a,{x:0,z:0},1/60,layout);
+ assert.ok(a.x-before<.2);assert.equal(a.moving,false);
+ const edge={...base,x:9.20,z:-.7};for(let i=0;i<60;i++)advance(edge,{x:1,z:0,run:true},1/60,layout);
+ assert.ok(edge.x<=9.27&&!blocked(layout,edge.x,edge.z));
+});
