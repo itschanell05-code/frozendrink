@@ -31,7 +31,7 @@ export function createMarketing(scene,host,cfg,send){
   const show=active&&p?.role==='marketing';atStudio=near(pos,cfg.studio);atPhoto=near(pos,cfg.photo);const c=own(),d=rhythm(),u=m.sessions?.[room.you]||{next:0,last:null};
   lamp.intensity=active&&Object.values(m.sessions||{}).some(x=>x.challenge)?2.8+Math.sin(now*.005)*.55:0;
   const age=(now-(m.last?.at||0))/1000;confetti.visible=active&&!!m.last?.viral&&age>=0&&age<2.8;if(confetti.visible){confetti.children.forEach((o,i)=>{const a=i*2.399,vel=.8+(i%8)*.12;o.position.set(cfg.studio.x+Math.cos(a)*age*vel,1.6+age*(2.3+i%4*.18)-age*age*1.1,cfg.studio.z+Math.sin(a)*age*vel);o.visible=o.position.y>.05;o.rotation.set(age*3+i,age*4+i*.4,age*2);});}
-  ring.visible=show&&!c;const target=atPhoto?cfg.photo:cfg.studio;ring.position.set(target.x,.05,target.z);
+  ring.visible=false;const target=atPhoto?cfg.photo:cfg.studio;ring.position.set(target.x,.05,target.z);
   event.hidden=!active||!g.event||now<g.event.at||now>=g.event.until;
   if(!event.hidden&&lastEvent!==g.event.serial){lastEvent=g.event.serial;event.innerHTML='<small>EVENTO DE RONDA</small><strong>'+esc(g.event.label)+'</strong><span>'+esc(g.event.description)+'</span>';event.classList.remove('fd-pop');void event.offsetWidth;event.classList.add('fd-pop');}
   panel.hidden=!show||!!d;challenge.hidden=!show||!d;
