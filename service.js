@@ -10,7 +10,7 @@ function checkout(g,p,o,change,now,bot=false){
  if(!bot&&!station(p,cfg.cashier))fail('Acércate a la caja.');
  if(now<o.arrives)fail('El cliente aún está entrando.');
  const table=g.tables.find(t=>t.state==='free');if(!table)fail('No hay mesas libres. Espera a que la mesera limpie.');
- if(o.method==='cash'&&!bot&&Number(change)!==o.tender-o.price)fail('El cambio no es correcto.');
+ if(o.method==='cash'&&!bot&&(change===undefined||change===null||String(change).trim()===''||Number(change)!==o.tender-o.price))fail('El cambio no es correcto.');
  o.state='cook';o.table=table.id;table.state='occupied';table.orderId=o.id;g.cash+=o.price;g.score+=10;
  const c=customer(g,o);if(c){c.state='seating';c.table=table.id;c.at=now;}
 }
