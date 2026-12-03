@@ -136,7 +136,7 @@ export function makeCharacter(name){
    }
  }
  let last=null,phase=0,weight=0,pace=0;
- return {root,label:v.label,animate(t,moving=false,run=false,actualSpeed,carrying=false){
+ return {root,label:v.label,animate(t,moving=false,run=false,actualSpeed,carrying=false,dancing=false){
    const dt=last===null?1/60:T.MathUtils.clamp(t-last,0,.07);last=t;
    const speed=Number.isFinite(actualSpeed)?actualSpeed:moving?(run?4.6:3.1):0;
    const targetWeight=T.MathUtils.clamp(speed/1.4,0,1);
@@ -157,6 +157,7 @@ export function makeCharacter(name){
      arms[i].rotation.z=(i===0?-1:1)*(.14+.02*Math.sin(a)*weight);
      elbows[i].rotation.x=-.08-(.18+pace*.48+Math.max(0,step)*.22)*weight;
    });
+   if(dancing){const a=t*6,b=Math.sin(a),c=Math.cos(a);hips.rotation.y=b*.23;hips.rotation.z=c*.095;hips.position.y=.94+Math.abs(b)*.035;chest.rotation.y=-b*.26;chest.rotation.z=-c*.12;head.rotation.z=c*.07;legs.forEach((leg,i)=>{const x=Math.sin(a+i*Math.PI);leg.rotation.x=x*.18;knees[i].rotation.x=.13+Math.max(0,x)*.27;arms[i].rotation.z=(i===0?-1:1)*(.8+.35*Math.sin(a+i));arms[i].rotation.x=-.65+Math.cos(a+i*Math.PI)*.35;elbows[i].rotation.x=-.85+.25*x;});}
    if(carrying){arms[1].rotation.x=-.35;arms[1].rotation.z=.16;elbows[1].rotation.x=-1.04;}
    hairJoints.forEach((b,i)=>{b.rotation.z=Math.sin(t*1.9+i*.21)*.025+Math.sin(phase-.2+i*.08)*.025*weight;b.rotation.x=Math.sin(t*1.6+i*.15)*.02+pace*.04;});
    lids.forEach(o=>o.visible=t%4.6>4.46);root.rotation.y=Math.sin(t*.46)*.055*(1-weight);
