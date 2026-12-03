@@ -1,4 +1,5 @@
 'use strict';
+const economy=require('./economy.js');
 const cfg=require('./public/service-config.json');
 const fail=message=>{throw Object.assign(Error(message),{status:400});};
 const near=(p,x,z,r=1.4)=>p.pos&&Math.hypot(p.pos.x-x,p.pos.z-z)<=r+.28;
@@ -10,8 +11,8 @@ function checkout(g,p,o,change,now,bot=false){
  if(!bot&&!station(p,cfg.cashier))fail('Acércate a la caja.');
  if(now<o.arrives)fail('El cliente aún está entrando.');
  const table=g.tables.find(t=>t.state==='free');if(!table)fail('No hay mesas libres. Espera a que la mesera limpie.');
- if(o.method==='cash'&&!bot&&(change===undefined||change===null||String(change).trim()===''||Number(change)!==o.tender-o.price))fail('El cambio no es correcto.');
- o.state='cook';o.table=table.id;table.state='occupied';table.orderId=o.id;g.cash+=o.price;g.score+=10;
+ if(o.method==='cash'&&!bot&&!g.upgrades?.autoChange&&(change===undefined||change===null||String(change).trim()===''||Number(change)!==o.tender-o.price))fail('El cambio no es correcto.');
+ o.state='cook';o.table=table.id;table.state='occupied';table.orderId=o.id;g.cash+=o.price;economy.pay(g,o);g.score+=10;
  const c=customer(g,o);if(c){c.state='seating';c.table=table.id;c.at=now;}
 }
 function pickup(g,p,o,now,bot=false){
@@ -25,10 +26,10 @@ function deliver(g,p,now,bot=false){
  if(!bot&&!near(p,s.serviceX,s.serviceZ,1.35))fail('Lleva el granizado a la mesa '+o.table+'.');
  const c=customer(g,o);if(c){c.state='drinking';c.at=now;}
  const table=g.tables.find(t=>t.id===o.table);if(table){table.state='drinking';table.until=now+4500;}
- g.orders=g.orders.filter(x=>x!==o);p.delivery=null;g.served++;g.score+=g.bonusUntil>now?150:100;
+ economy.delivered(g,o);g.orders=g.orders.filter(x=>x!==o);p.delivery=null;g.served++;g.score+=g.bonusUntil>now?150:100;
 }
 function clean(g,p,id,bot=false){const t=g.tables.find(x=>x.id===Number(id)),s=cfg.tables.find(x=>x.id===Number(id));if(!t||!s||t.state!=='dirty')fail('Esta mesa no necesita limpieza.');if(!bot&&!near(p,s.serviceX,s.serviceZ,1.35))fail('Acércate a la mesa '+id+'.');t.state='free';t.orderId=null;t.until=0;g.cleaned++;g.score+=10;}
-function expire(g,o,now){const c=customer(g,o);if(c){c.state='leaving';c.at=now;}const t=g.tables.find(t=>t.orderId===o.id);if(t){t.state='dirty';t.until=0;} }
+function expire(g,o,now){economy.refund(g,o);const c=customer(g,o);if(c){c.state='leaving';c.at=now;}const t=g.tables.find(t=>t.orderId===o.id);if(t){t.state='dirty';t.until=0;} }
 function release(g,p){const o=g.orders.find(o=>o.id===p.delivery?.orderId&&o.carrier===p.id);if(o){o.state='waiter';delete o.carrier;}p.delivery=null;}
 function tick(r,now){const g=r.game;
  for(const c of g.customers){if(c.state==='arriving'&&now-c.at>=2400){c.state='queue';c.at=now;}else if(c.state==='seating'&&now-c.at>=3200){c.state='seated';c.at=now;}else if(c.state==='drinking'&&now-c.at>=4500){c.state='leaving';c.at=now;}}
