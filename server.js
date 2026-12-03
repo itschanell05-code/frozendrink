@@ -6,7 +6,7 @@ const flavors=['Mango Explosivo','Strawberry Deluxe','Blue Frozen','Green Poison
 const toppings=['Gomitas','Cerezas','Cintas ácidas','Chamoy y Tajín','Perlas explosivas'];
 const uid=()=>crypto.randomBytes(24).toString('hex');const code=()=>crypto.randomBytes(4).toString('hex').slice(0,6).toUpperCase();
 const err=(msg,status=400)=>Object.assign(Error(msg),{status});const counts=r=>Object.fromEntries(Object.keys(roles).map(k=>[k,r.players.filter(p=>p.role===k).length]));
-function publicRoom(r,p){return {code:r.code,mode:r.mode,host:r.host,you:p.id,phase:r.phase,players:r.players.map(({token,seen,input,...x})=>x),game:r.game,capacity:5};}
+function publicRoom(r,p){return {code:r.code,mode:r.mode,host:r.host,you:p.id,phase:r.phase,...(r.phase==='lobby'?{}:{serverNow:Date.now()}),players:r.players.map(({token,seen,input,...x})=>x),game:r.game,capacity:5};}
 function add(r,name,bot=false){if(r.players.length>=5)throw err('La sala está llena.');const c=counts(r);const role=Object.keys(roles).find(k=>c[k]===0)||'cook';const character=chars.find(k=>!r.players.some(p=>p.character===k));const p={id:uid().slice(0,12),token:uid(),name,role,character,ready:bot,bot,seen:Date.now()};r.players.push(p);return p;}
 function fill(r){while(r.players.length<4||Object.keys(roles).some(k=>!r.players.some(p=>p.role===k)))add(r,'Bot '+(r.players.filter(p=>p.bot).length+1),true);}
 function authenticate(data){const r=rooms.get(String(data.code||'').toUpperCase());if(!r)throw err('La sala no existe o se cerró.',404);const p=r.players.find(p=>p.token===data.token&&!p.bot);if(!p)throw err('Sesión inválida.',403);p.seen=Date.now();r.updated=Date.now();return [r,p];}
