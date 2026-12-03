@@ -51,7 +51,7 @@ export function buildShop(scene,layout){
   for(let j=0;j<8;j++){const a=j*2.399;sphere(.021,color,Math.cos(a)*.32,.48+(j%5)*.14,.32,g);}
   box(.38,.21,.23,steel,0,.33,.48,g,.04,.25,.45);cyl(.047,.047,.20,deep,0,.27,.64,g);box(.12,.23,.13,0x28242d,0,.47,.62,g,.04);
   box(.67,.055,.36,0x48434b,0,.055,.53,g,.035);for(let j=0;j<7;j++)box(.035,.012,.28,steel,-.24+j*.08,.087,.53,g,0);
-  label(name,.94,.16,0,1.43,.43,g,{color:'#ffffff',size:.65});const led=box(.09,.05,.014,0x7ffa9d,.40,.15,.517,g,.015);led.material=mat(0x64f599,.4,0,.9);machines.push({drink,led});
+  label(name,.94,.16,0,1.43,.43,g,{color:'#ffffff',size:.65});const led=box(.09,.05,.014,0x7ffa9d,.40,.15,.517,g,.015);led.material=mat(0x64f599,.4,0,.9);led.userData.dynamic=true;machines.push({drink,led});
  }
  flavors.forEach(([n,c],j)=>machine(-8.1+j*1.31,-6.55,n,c));
  counter(-.6,-2.7,5,1.05,0xd77fae);label('PICK UP / ENTREGA',4.5,.28,-.6,.57,-2.145,world,{color:'#fff9f6',size:.67});
