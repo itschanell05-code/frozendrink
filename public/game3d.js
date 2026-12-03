@@ -1,8 +1,8 @@
 import * as T from 'three';
-import {buildShop} from './shop.js?v=010';
+import {buildShop} from './shop.js?v=100rc1';
 import {createKitchen} from './kitchen3d.js?v=010';
 import {createService} from './service3d.js?v=010';
-import {createMarketing} from './marketing3d.js?v=090';
+import {createMarketing} from './marketing3d.js?v=100rc1';
 import {createEffects} from './effects.js?v=090';
 import {makeCharacter} from './avatar-fallback.js?v=100rc1';
 import './motion.js?v=010';
@@ -65,7 +65,7 @@ export async function createGame(host,initial,onAction){
   if(time>=lastServerTime){lastServerTime=time;lastSnapshot=performance.now();const stats=window.FrozenNet?.stats();targetOffset=time-Date.now()+(stats?.mode==='ws'?(stats.rtt||100)/2:30);}
   for(const data of packet.poses){const a=avatars.get(data.id);if(!a||!snapshots.push(a.buffer,time,data.pos))continue;a.received=performance.now();a.auth={time,pose:data.pos,ack:data.ack};}
  }
- function reconcile(next){room=next;for(const p of next.players){const a=avatars.get(p.id)||makeAvatar(p);a.p=p;}for(const [id,a] of avatars){if(!next.players.some(p=>p.id===id)){scene.remove(a.root);dispose(a.root);a.tag.remove();avatars.delete(id);}}pushPoses({roundKey:next.game.introAt,serverNow:next.game.serverNow||Date.now(),poses:next.players.filter(p=>p.pos).map(p=>({id:p.id,pos:p.pos,ack:p.motionAck||0}))});}
+ function reconcile(next){const changed=next.game.introAt!==room.game.introAt;if(changed){history=[];selected=false;keys.clear();lastServerTime=next.game.serverNow||Date.now();lastSnapshot=performance.now();boardKey='';tint.set(next.game.theme?.color||'#f3b5d7');sunTint.set(next.game.round===6?'#ff7c91':'#fff0e4');for(const a of avatars.values()){a.buffer=[];a.auth=null;a.correction=null;a.lastCorrected=null;const p=next.players.find(p=>p.id===a.p.id);if(p?.pos){a.pred={...p.pos};a.root.position.set(p.pos.x,0,p.pos.z);a.root.rotation.y=p.pos.yaw||0;}}}room=next;for(const p of next.players){const a=avatars.get(p.id)||makeAvatar(p);a.p=p;const name=p.name+(p.bot?' · BOT':'');if(a.tag.textContent!==name)a.tag.textContent=name;}for(const [id,a] of avatars){if(!next.players.some(p=>p.id===id)){scene.remove(a.root);dispose(a.root);a.tag.remove();avatars.delete(id);}}pushPoses({roundKey:next.game.introAt,serverNow:next.game.serverNow||Date.now(),poses:next.players.filter(p=>p.pos).map(p=>({id:p.id,pos:p.pos,ack:p.motionAck||0}))});}
 
  reconcile(initial);
  const me=()=>room.players.find(p=>p.id===room.you);
@@ -103,7 +103,7 @@ export async function createGame(host,initial,onAction){
     advance(pred,input,dt,layout);
     // A correction is calculated only on a fresh authoritative snapshot.
     if(a.auth&&a.lastCorrected!==a.auth.time){
-     a.lastCorrected=a.auth.time;const expected=snapshots.predict({...p,speedFactor:pred.speedFactor},a.auth.time,now,history,advance,layout);
+     a.lastCorrected=a.auth.time;const expected=snapshots.predict({...p,speedFactor:pred.speedFactor},a.auth.time-Math.min(120,(stats?.rtt||60)/2),now,history,advance,layout);
      const ex=expected.x-pred.x,ez=expected.z-pred.z,err=Math.hypot(ex,ez);
      if(err>5.5){Object.assign(pred,expected);a.correction=null;}else a.correction={x:ex,z:ez};
     }
