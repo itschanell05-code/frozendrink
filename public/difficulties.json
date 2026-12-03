@@ -1,0 +1,54 @@
+[
+  {
+    "id": "egresado",
+    "name": "Egresado",
+    "label": "Principiante",
+    "interval": 1.55,
+    "patience": 1.6,
+    "goal": 0.6,
+    "eventInterval": 1.8,
+    "maxToppings": 1,
+    "bonusCap": 1,
+    "breakdowns": 0,
+    "description": "Aprende a jugar: menos pedidos, más tiempo y sin averías."
+  },
+  {
+    "id": "empleado",
+    "name": "Empleado",
+    "label": "Fácil",
+    "interval": 1.25,
+    "patience": 1.25,
+    "goal": 0.8,
+    "eventInterval": 1.35,
+    "maxToppings": 2,
+    "bonusCap": 2,
+    "breakdowns": 1,
+    "description": "Servicio tranquilo, recetas sencillas y eventos moderados."
+  },
+  {
+    "id": "antiguo",
+    "name": "Antiguo",
+    "label": "Medio",
+    "interval": 1,
+    "patience": 1,
+    "goal": 1,
+    "eventInterval": 1,
+    "maxToppings": 3,
+    "bonusCap": 4,
+    "breakdowns": 2,
+    "description": "Equilibrio original: ritmo normal y eventos de cada ronda."
+  },
+  {
+    "id": "fundador",
+    "name": "Fundador",
+    "label": "Difícil",
+    "interval": 0.78,
+    "patience": 0.8,
+    "goal": 1.3,
+    "eventInterval": 0.75,
+    "maxToppings": 3,
+    "bonusCap": 5,
+    "breakdowns": 2,
+    "description": "Más clientes, menos paciencia, metas altas y eventos frecuentes."
+  }
+]
