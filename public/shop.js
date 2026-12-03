@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const flavors=[['MANGO',0xffac26],['FRESA',0xf74478],['MORA AZUL',0x41a7ed],['MANZANA',0x78d947],['UVA',0x9d65c8],['MARACUYÁ',0xffd34a],['SANDÍA',0xff7296],['COCO',0xf2e4cc]];
 export function buildShop(scene,layout){
  const world=new T.Group();scene.add(world);
@@ -33,7 +34,7 @@ export function buildShop(scene,layout){
  box(11.8,.26,.2,pink,-3.9,.13,8.02);box(3.4,.26,.2,pink,8.25,.13,8.02);box(.2,.26,16,pink,10.02,.13,0);
  for(const x of [3.1,6.5]){box(.19,3.05,.22,rose,x,1.52,8.04);box(.27,.16,.26,gold,x,3.04,8.04);}
  const glass=new T.MeshStandardMaterial({color:0xc8e9e9,transparent:true,opacity:.18,roughness:.12,depthWrite:false,side:T.DoubleSide});
- const doors=[];for(const s of [-1,1]){const g=group(4.8+s*.75,0,8.03);mesh(new T.BoxGeometry(1.43,2.58,.045),glass,0,1.32,0,g,false);box(.045,2.63,.065,gold,s*.70,1.32,0,g);box(.045,2.63,.065,gold,-s*.70,1.32,0,g);box(1.45,.045,.07,gold,0,2.62,0,g);box(.06,.28,.09,gold,-s*.57,1.28,.09,g);doors.push({g,s});}
+ const doors=[];for(const s of [-1,1]){const g=group(4.8+s*.75,0,8.03);g.userData.dynamic=true;mesh(new T.BoxGeometry(1.43,2.58,.045),glass,0,1.32,0,g,false);box(.045,2.63,.065,gold,s*.70,1.32,0,g);box(.045,2.63,.065,gold,-s*.70,1.32,0,g);box(1.45,.045,.07,gold,0,2.62,0,g);box(.06,.28,.09,gold,-s*.57,1.28,.09,g);doors.push({g,s});}
  const facade=group(4.8,3.25,8.04);box(5,.66,.34,deep,0,0,0,facade,.13);label('FROZEN DRINK',4.75,.59,0,0,.18,facade,{color:'#ffd1e9',glow:'#ff54a8',size:.53});
  const backSign=group(0,2.85,-7.86);box(6.8,.82,.12,deep,0,0,0,backSign,.12);label('FROZEN DRINK',6.5,.75,0,0,.075,backSign,{color:'#ffb5dc',glow:'#ff67aa',size:.52});
  label('SLUSH • CLUB • GOOD VIBES',5,.29,0,2.28,-7.77,world,{color:'#8e4270',size:.57});
@@ -43,7 +44,7 @@ export function buildShop(scene,layout){
  function machine(x,z,name,color){const g=group(x,1.03,z);
   box(1.14,.25,1.02,steel,0,.13,0,g,.08,.28,.45);box(1.05,.09,.9,deep,0,.285,0,g);
   box(1.04,.16,.82,0x30333c,0,1.43,0,g,.065);box(1.08,.14,.9,steel,0,1.53,0,g,.06,.3,.4);
-  const drink=mesh(new RoundedBoxGeometry(.85,.87,.65,3,.14),mat(color,.48),0,.8,0,g);
+  const drink=mesh(new RoundedBoxGeometry(.85,.87,.65,3,.14),mat(color,.48),0,.8,0,g);drink.userData.dynamic=true;
   mesh(new RoundedBoxGeometry(.99,1.04,.79,4,.13),glass,0,.86,0,g,false);
   const auger=cyl(.035,.035,.69,0xeae9e7,0,.76,0,g,.35,.2);auger.rotation.z=Math.PI/2;
   const coil=[];for(let j=0;j<48;j++){const a=j/47*Math.PI*5;coil.push([-.34+j/47*.68,.76+Math.cos(a)*.13,.13*Math.sin(a)]);}tube(coil,.021,0xfff1ee,g,.15);
@@ -85,5 +86,13 @@ export function buildShop(scene,layout){
  plant(-9.1,7);plant(8.9,-1.7);plant(2.1,8.8);plant(7.5,8.8);
  // Station markers live on the ground and are shared with collision map.
  const markers=layout.stations.map((s,i)=>{const colors=[0xef67af,0xa56be5,0xe0a05b,0x5cb7c9],g=group(s.x,.025,s.z);const r=mesh(new T.RingGeometry(.72,.79,64),new T.MeshBasicMaterial({color:colors[i],transparent:true,opacity:.75,side:T.DoubleSide}),0,0,0,g,false);r.rotation.x=-Math.PI/2;return r;});
- return {world,update(t,opening,active){for(const {g,s} of doors)g.position.x=4.8+s*(.75+1.15*opening);markers.forEach((m,i)=>m.material.opacity=(active?.56:.2)+Math.sin(t*2+i)*.12);machines.forEach(({drink},i)=>drink.scale.y=1+Math.sin(t*.9+i)*.008);},stationLabels:layout.stations};
+ batchStatic(world);return {world,update(t,opening,active){for(const {g,s} of doors)g.position.x=4.8+s*(.75+1.15*opening);markers.forEach((m,i)=>m.material.opacity=(active?.56:.2)+Math.sin(t*2+i)*.12);machines.forEach(({drink},i)=>drink.scale.y=1+Math.sin(t*.9+i)*.008);},stationLabels:layout.stations};
+}
+
+// Bake opaque, stationary geometry into a small number of material batches.
+function batchStatic(root){
+ root.updateMatrixWorld(true);const groups=new Map(),allOriginal=new Set();
+ root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||Array.isArray(o.material)||o.material.transparent||o.material.map||!o.geometry.attributes.normal||!o.geometry.attributes.uv)return;for(let n=o;n&&n!==root;n=n.parent)if(n.userData.dynamic)return;const k=o.material.uuid+'|'+o.castShadow;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o);});
+ for(const entries of groups.values()){if(entries.length<3)continue;const copies=entries.map(o=>{const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);return g;});let combined;try{combined=mergeGeometries(copies,false);}finally{copies.forEach(g=>g.dispose());}if(!combined)continue;const batch=new T.Mesh(combined,entries[0].material);batch.castShadow=entries[0].castShadow;batch.receiveShadow=true;root.add(batch);for(const o of entries){allOriginal.add(o.geometry);o.removeFromParent();}}
+ const used=new Set();root.traverse(o=>{if(o.geometry)used.add(o.geometry);});for(const g of allOriginal)if(!used.has(g))g.dispose();
 }
