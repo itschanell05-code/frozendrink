@@ -1,6 +1,6 @@
 {
   "name": "frozendrink",
-  "version": "0.11.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "description": "FrozenDrink - establecimiento 3D y apertura cinematográfica",
   "scripts": {
@@ -12,6 +12,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "three": "0.179.1"
+    "three": "0.179.1",
+    "ws": "8.23.0"
   }
 }
