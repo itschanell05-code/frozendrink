@@ -24,7 +24,7 @@ export function createService(scene,host,cfg,kConfig,send){
   if(!room)return false;const p=room.players.find(p=>p.id===room.you);if(!['cashier','waiter'].includes(p?.role))return false;
   if(key!=='E'&&key!=='F')return true;
   if(!near){send({kind:'hint',message:'Acércate al círculo azul.'});return true;}
-  if(mode==='cash'){if(selectedOrder?.method==='card')act({kind:'checkout',id:selectedOrder.id});else panel.querySelector('input')?.focus({preventScroll:true});}
+  if(mode==='cash'){if(selectedOrder?.method==='card'||room.game.upgrades?.autoChange)act({kind:'checkout',id:selectedOrder.id});else panel.querySelector('input')?.focus({preventScroll:true});}
   else if(mode==='pickup'&&selectedOrder)act({kind:'pickup',id:selectedOrder.id});
   else if(mode==='deliver')act({kind:'deliver'});else if(mode==='clean'&&table)act({kind:'clean',table:table.id});
   return true;
@@ -57,7 +57,7 @@ export function createService(scene,host,cfg,kConfig,send){
   near=!!target&&Math.hypot(pos.x-target.x,pos.z-target.z)<=target.reach+.12;ring.visible=!!target;if(target)ring.position.set(target.x,.045,target.z);
   const key=JSON.stringify([mode,selectedOrder?.id,table?.id,near,p.delivery?.orderId,g.tables.map(t=>t.state)]);if(key===lastKey)return;lastKey=key;
   let html='<strong>'+({cash:'Caja registradora',deliver:'Entrega · Mesa '+table?.id,clean:'Limpiar mesa '+table?.id,pickup:'Mostrador de entrega'}[mode]||'Servicio Frozen')+'</strong><small>'+(near?'Estás en la estación':'Sigue el círculo azul')+'</small>';
-  if(mode==='cash'&&selectedOrder){const o=selectedOrder;html+='<small>#'+o.id+' · '+esc(o.flavor)+' · '+money(o.price)+'</small><small>'+(o.method==='cash'?'Efectivo recibido: '+money(o.tender):'Pago con tarjeta')+'</small>';if(o.method==='cash')html+='<input type="number" min="0" inputmode="numeric" placeholder="Cambio a devolver" '+(!near?'disabled':'')+'>';html+='<button '+(!near?'disabled':'')+'>'+(o.method==='cash'?'Confirmar cambio':'E · Cobrar tarjeta')+'</button>';}
+  if(mode==='cash'&&selectedOrder){const o=selectedOrder;html+='<small>#'+o.id+' · '+esc(o.flavor)+' · '+money(o.price)+'</small><small>'+(o.method==='cash'?'Efectivo recibido: '+money(o.tender):'Pago con tarjeta')+'</small>';if(o.method==='cash'&&!g.upgrades?.autoChange)html+='<input type="number" min="0" inputmode="numeric" placeholder="Cambio a devolver" '+(!near?'disabled':'')+'>';if(o.method==='cash'&&g.upgrades?.autoChange)html+='<small>Cambio calculado: '+money(o.tender-o.price)+'</small>';html+='<button '+(!near?'disabled':'')+'>'+(o.method==='cash'?(g.upgrades?.autoChange?'E · Cobro y cambio automático':'Confirmar cambio'):'E · Cobrar tarjeta')+'</button>';}
   else if(mode==='deliver'||mode==='clean'||mode==='pickup')html+='<button '+(!near?'disabled':'')+'>'+({deliver:'E · Entregar granizado',clean:'E · Limpiar mesa',pickup:'E · Recoger granizado'}[mode])+'</button>';
   else html+='<small>Esperando clientes o pedidos listos.</small>';
   panel.innerHTML=html;
