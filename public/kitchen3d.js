@@ -64,7 +64,7 @@ export function createKitchen(scene,host,config,send){
    const key=JSON.stringify([v?.orderId,v?.size,v?.flavor,v?.drink,v?.toppings,v?.overflow,v?.task?.kind,nearest?.id,stock,wanted?.id,room.game.broken?.[nearest?.index]]);
    if(key!==lastKey){lastKey=key;hud.innerHTML='<strong>'+esc(nearest?.label||wanted?.label||'Cocina Frozen')+'</strong><small>'+(v?.task?'Preparando…':!o?'Selecciona una comanda libre en el panel.':nearest?'Estación al alcance':'Sigue el círculo verde para completar la receta.')+'</small>'+
     (options.length?'<div class="fd-options">'+options.map((x,i)=>'<button type="button" data-value="'+esc(x)+'"><b>'+(i+1)+'</b> '+esc(x)+'</button>').join('')+'</div>':nearest?'<button type="button" data-use="1">E · '+(nearest.kind==='machine'?(room.game.broken?.[nearest.index]?'Reparar máquina':stock===0?'Recargar máquina':'Servir granizado'):nearest.kind==='trash'?'Desechar vaso':'Entregar al mostrador')+'</button>':'')+
-    (stock!==null&&stock!==undefined?'<small>Capacidad: '+stock+'/'+config.capacity+'</small><button type="button" data-refill="1">Recargar</button>':'');
+    (stock!==null&&stock!==undefined?'<small>Capacidad: '+stock+'/'+(room.game.upgrades?.capacity||config.capacity)+'</small><button type="button" data-refill="1">Recargar</button>':'');
    }
   }
   for(const player of room.players){const v=player.prep,avatar=avatars.get(player.id);if(!avatar||!v?.size)continue;let h=held.get(player.id);if(!h){h=cupModel();held.set(player.id,h);scene.add(h.g);}
