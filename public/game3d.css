@@ -227,3 +227,35 @@ body.fd-playing{overflow:hidden;overscroll-behavior:none}
 @media(pointer:coarse) and (min-width:651px){.fd-active-recipe{bottom:122px}.fd-playing .fd-cook-actions{bottom:216px}}
 
 .fd-playing .fd-cook-actions{bottom:calc(var(--fd-recipe-bottom,47px) + var(--fd-recipe-height,75px) + 8px)}.fd-help-off .fd-cook-actions .fd-ingredient-wanted{background:#ffffff15;border-color:#fff3;color:white}@media(max-width:650px){.fd-playing .fd-cook-actions{--fd-recipe-bottom:110px}}@media(pointer:coarse) and (min-width:651px){.fd-playing .fd-cook-actions{--fd-recipe-bottom:122px}}
+
+/* V1.1.4 / Personal task console. Shading is CSS, not an extra WebGL pass. */
+.fd-personal-task{--task-accent:#a5e8ff;position:absolute;z-index:6;right:14px;top:166px;width:clamp(235px,21vw,322px);max-height:calc(100% - 240px);overflow:auto;scrollbar-width:thin;box-sizing:border-box;isolation:isolate;color:#fff4fc;background:linear-gradient(145deg,#493045f5,#281b2ced 75%);border:1px solid #f5b2dd85;border-left:3px solid var(--task-accent);border-radius:14px;box-shadow:0 7px 0 -4px #261a2dbb,0 10px 24px #2d182a44;padding:13px 14px;pointer-events:auto}
+.fd-personal-task[hidden],.fd-intro .fd-personal-task,.fd-finished .fd-personal-task{display:none!important}
+.fd-personal-task[data-role=waiter]{--task-accent:#91f4db}
+.fd-personal-task[data-role=cook]{--task-accent:#ffc0e4}
+.fd-personal-task[data-role=cashier]{--task-accent:#ffd799}
+.fd-personal-task[data-role=marketing]{--task-accent:#dab7ff;width:clamp(195px,18vw,266px)}
+.fd-task-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid #ffffff24}
+.fd-task-kicker{font-size:10px;font-weight:850;letter-spacing:.15em;color:var(--task-accent)}
+.fd-task-minimize{font:700 16px system-ui;line-height:1;width:25px;height:25px;border-radius:7px;border:1px solid #fff4;background:#ffffff14;color:#fff;cursor:pointer}
+.fd-task-body{display:grid;gap:10px;padding-top:9px}.fd-task-status{font-size:10px;letter-spacing:.08em;font-weight:850;color:var(--task-accent)}
+.fd-personal-task h3{font-size:clamp(19px,1.75vw,27px);line-height:1.12;letter-spacing:-.04em;margin:0;color:#fff}
+.fd-task-order{display:flex;align-items:center;justify-content:space-between;gap:8px}.fd-task-order[hidden],.fd-task-clock[hidden]{display:none!important}
+.fd-task-number{font-size:18px;font-weight:800;color:#f9d6e9;font-variant-numeric:tabular-nums}
+.fd-task-table{display:flex;align-items:center;gap:8px;margin-left:auto;padding:5px 10px;border:1px solid #a0f4d580;border-radius:8px;background:#80eed719;color:#c1ffec}
+.fd-task-table small{font-size:10px;font-weight:850;letter-spacing:.10em}.fd-task-table b{font-size:clamp(24px,2.2vw,35px);line-height:1}
+.fd-task-details{display:grid;gap:8px}.fd-task-details p{font-size:12px;line-height:1.4;margin:0;color:#ebd0e1}
+.fd-task-drink{display:flex;align-items:center;gap:10px;border-top:1px solid #ffffff24;border-bottom:1px solid #ffffff24;padding:9px 0}
+.fd-task-drink svg{width:42px;height:57px;flex:none}.fd-task-drink div{display:grid;gap:4px;min-width:0}.fd-task-drink b{font-size:16px;color:#fff;line-height:1.2}.fd-task-drink span{font-size:12px;color:#f3d4e6;line-height:1.3;overflow-wrap:anywhere}
+.fd-task-checks{display:grid;gap:5px}.fd-task-checks>div{display:flex;align-items:flex-start;gap:7px;font-size:13px;line-height:1.3;color:#f5d8ea}.fd-task-checks span{color:#fbb3d9;font-weight:900}.fd-task-checks .done,.fd-task-checks .done span{color:#a5f6d0}
+.fd-task-metrics{display:grid;grid-template-columns:1fr 1fr;gap:6px}.fd-task-metrics>div{display:grid;gap:4px;background:#ffffff10;padding:7px;border-radius:7px;min-width:0}.fd-task-metrics small{font-size:10px;color:#eccadd}.fd-task-metrics b{font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fd-task-clock{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff24;padding-top:8px;gap:6px;color:#c5f9e1}.fd-task-clock span{font-size:10px;letter-spacing:.06em}.fd-task-clock strong{font-size:20px;font-variant-numeric:tabular-nums}.fd-task-clock.urgent{color:#ff9b90}
+.fd-playing .fd-personal-task .fd-task-action .fd-service{position:static!important;width:100%;max-width:none;margin:0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;display:block;transform:none}
+.fd-playing .fd-personal-task .fd-task-action .fd-service[hidden]{display:none!important}
+.fd-task-action:empty{display:none}.fd-task-action .fd-service>strong,.fd-task-action .fd-service>small{display:none}
+.fd-playing .fd-personal-task .fd-task-action .fd-service button{width:100%;padding:10px 8px;font-size:13px;font-weight:800;color:#c7ffe8;background:#245743;border:1px solid #99efd0;border-radius:8px;cursor:pointer}
+.fd-task-collapsed{width:auto;min-width:155px;max-width:240px;padding:8px 10px;overflow:hidden}.fd-task-collapsed .fd-task-header{border:0;padding:0}.fd-task-collapsed .fd-task-body{display:none}
+.fd-playing .fd-cook-actions{bottom:47px}
+@media(max-height:700px){.fd-personal-task{top:145px;max-height:calc(100% - 195px);padding:10px}.fd-task-body{gap:7px}.fd-personal-task h3{font-size:20px}.fd-task-drink{padding:6px 0}.fd-task-drink svg{height:43px;width:33px}}
+@media(max-width:650px){.fd-personal-task,.fd-personal-task[data-role=marketing]{right:6px;top:132px;width:min(46vw,235px);max-height:calc(100% - 258px);padding:8px;border-radius:10px}.fd-task-body{gap:6px}.fd-task-kicker,.fd-task-status{font-size:8px}.fd-personal-task h3{font-size:16px}.fd-task-table b{font-size:23px}.fd-task-number{font-size:14px}.fd-task-drink svg{width:25px;height:36px}.fd-task-drink{gap:5px}.fd-task-drink b{font-size:12px}.fd-task-drink span,.fd-task-details p,.fd-task-checks>div{font-size:10px}.fd-task-clock strong{font-size:16px}.fd-task-clock span{font-size:8px}.fd-task-metrics b{font-size:13px}.fd-task-collapsed{width:auto!important;min-width:0}.fd-playing .fd-cook-actions{bottom:110px}}
+@media(pointer:coarse) and (min-width:651px){.fd-playing .fd-cook-actions{bottom:122px}}
