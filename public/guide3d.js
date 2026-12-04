@@ -18,10 +18,10 @@ export function createGuide(scene,host,cfg){
   if(!points.length){trail.visible=false;return;}
   while(points.length>1&&Math.hypot(pos.x-points[0].x,pos.z-points[0].z)<.40)points.shift();
   // Never draw a straight segment through furniture if the player takes a different path.
-  if(!navigator.line(pos,points[0])){trail.visible=false;routeKey='';return;}
+  if(!navigator.line(pos,points[0])){trail.visible=false;points=[];return;}
   let from=pos,n=0,carry=.4+(clock*.0017% .48);
   for(const to of points){const dx=to.x-from.x,dz=to.z-from.z,len=Math.hypot(dx,dz);if(len<.001){from=to;continue;}
-   while(carry<len&&n<110){const a=carry/len;dummy.position.set(from.x+dx*a,.085,from.z+dz*a);dummy.rotation.set(0,Math.atan2(-dx,-dz),0);dummy.scale.setScalar(1);dummy.updateMatrix();trail.setMatrixAt(n++,dummy.matrix);carry+=.48;}carry-=len;from=to;if(n>=110)break;
+   while(carry<len&&n<110){const a=carry/len;dummy.position.set(from.x+dx*a,.085,from.z+dz*a);dummy.rotation.set(0,Math.atan2(dx,dz),0);dummy.scale.setScalar(1);dummy.updateMatrix();trail.setMatrixAt(n++,dummy.matrix);carry+=.48;}carry-=len;from=to;if(n>=110)break;
   }
   trail.count=n;trail.instanceMatrix.needsUpdate=true;trail.visible=n>0;
  }
