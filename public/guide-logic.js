@@ -4,7 +4,7 @@
  function resolve(room,cfg,now,expanded,pos){
   const g=room?.game,p=room?.players.find(x=>x.id===room.you);
   if(!g||!p||room.phase!=='playing'||now<g.starts||now>=g.ends)return null;
-  const where=pos||p.pos||{x:0,z:0},near=s=>s&&Math.hypot(where.x-s.x,where.z-s.z)<=s.reach+.12;
+  const where=pos||p.pos||{x:0,z:0},near=s=>s&&Math.hypot(where.x-s.x,where.z-s.z)<=s.reach+(p.role==='cook'?-.12:.12);
   const ui=(id,title,detail,selector,step,total,key='')=>({id,title,detail,selector,step,total,key,role:titles[p.role]});
   const go=(id,s,title,detail,selector,step,total,key='E')=>({...ui(id,title,detail,near(s)?selector:null,step,total,near(s)?key:'WASD'),target:s?{x:s.x,z:s.z,reach:s.reach,label:s.label||title}:null,arrived:!!near(s)});
   if(p.role==='cook'){
