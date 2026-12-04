@@ -18,7 +18,7 @@ export function createGuide(scene,host,cfg){
   if(!points.length){trail.visible=false;return;}
   while(points.length>1&&Math.hypot(pos.x-points[0].x,pos.z-points[0].z)<.40)points.shift();
   // Never draw a straight segment through furniture if the player takes a different path.
-  if(!navigator.line(pos,points[0])){trail.visible=false;points=[];routeKey='';return;}
+  if(!navigator.line(pos,points[0])){trail.visible=false;points=[];return;}
   let from=pos,n=0,carry=.4+(clock*.0017% .48);
   for(const to of points){const dx=to.x-from.x,dz=to.z-from.z,len=Math.hypot(dx,dz);if(len<.001){from=to;continue;}
    while(carry<len&&n<110){const a=carry/len;dummy.position.set(from.x+dx*a,.085,from.z+dz*a);dummy.rotation.set(0,Math.atan2(dx,dz),0);dummy.scale.setScalar(1);dummy.updateMatrix();trail.setMatrixAt(n++,dummy.matrix);carry+=.48;}carry-=len;from=to;if(n>=110)break;
@@ -32,12 +32,12 @@ export function createGuide(scene,host,cfg){
  const label=document.createElement('div');label.className='fd-guide-marker';label.hidden=true;label.innerHTML='<span></span><i></i>';host.append(label);
  const arrow=document.createElement('div');arrow.className='fd-guide-arrow';arrow.hidden=true;arrow.innerHTML='<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 3 31 26 18 21 5 26Z" fill="currentColor" stroke="#18392e" stroke-width="1.5" stroke-linejoin="round"/></svg><small></small>';host.append(arrow);
  const focus=document.createElement('div');focus.className='fd-guide-focus';focus.hidden=true;host.append(focus);
- let current=null,lastKey='',lastCheck=0,oldTarget=null,dead=false,shown=false;
+ let current=null,lastKey='',lastCheck=0,lastVisual=0,oldTarget=null,dead=false,shown=false;
  const proj=new T.Vector3(),view=new T.Vector3(),dir=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3(),yAxis=new T.Vector3(0,1,0);
  function clear(){clearTrail();panel.hidden=label.hidden=arrow.hidden=focus.hidden=true;ring.visible=false;if(oldTarget){oldTarget.classList.remove('fd-guide-target');oldTarget=null;}shown=false;current=null;lastKey='';}
  function update(room,pos,camera,now,active){
   if(dead)return;if(!active||!pref()){if(shown)clear();return;}
-  const tick=performance.now();
+  const tick=performance.now();if(tick-lastVisual<30)return;lastVisual=tick;
   if(tick-lastCheck>=125||!current){lastCheck=tick;current=globalThis.FrozenGuideLogic.resolve(room,cfg,now,host.querySelector('.fd-ticket-toggle')?.getAttribute('aria-expanded')==='true',pos);if(!current){clear();return;}
    const g=current,key=JSON.stringify([g.id,g.title,g.detail,g.key,g.step,g.total,g.arrived]);if(key!==lastKey){lastKey=key;panel.querySelector('.fd-guide-role').textContent='GUÍA · '+g.role;panel.querySelector('.fd-guide-progress').textContent=g.step+' / '+g.total;panel.querySelector('strong').textContent=g.title;panel.querySelector('p').textContent=g.detail;panel.querySelector('kbd').textContent=g.key;panel.querySelector('kbd').hidden=!g.key;panel.querySelector('.fd-guide-foot span').textContent=g.target&&!g.arrived?'Sigue las flechas del suelo':g.arrived?'Estás en la estación':'Ayuda contextual';}
    panel.hidden=false;shown=true;
@@ -54,14 +54,14 @@ export function createGuide(scene,host,cfg){
   const px=(proj.x*.5+.5)*w,py=(-proj.y*.5+.5)*h;
   const blockedUI=(x,y)=>[panel,host.querySelector('.fd-hud'),host.querySelector('.fd-personal-task:not([hidden])'),host.querySelector('.fd-kitchen:not([hidden])'),host.querySelector('.fd-marketing:not([hidden])')].some(el=>{if(!el||el.hidden||!el.getClientRects().length)return false;const r=el.getBoundingClientRect();return x+hr.left>r.left-40&&x+hr.left<r.right+40&&y+hr.top>r.top-30&&y+hr.top<r.bottom+30;});
   if(view.z<0&&Math.abs(proj.x)<.83&&Math.abs(proj.y)<.72&&!blockedUI(px,py)){
-   label.hidden=false;label.style.transform='translate('+Math.round(px)+'px,'+Math.round(py)+'px) translate(-50%,-100%)';label.querySelector('span').textContent=t.label+' · '+distance.toFixed(1)+' m';return;
+   label.hidden=false;label.style.transform='translate('+Math.round(px)+'px,'+Math.round(py)+'px) translate(-50%,-100%)';const text=t.label+' · '+distance.toFixed(1)+' m',el=label.querySelector('span');if(el.textContent!==text)el.textContent=text;return;
   }
   // Off-screen compass relative to the actual camera, including when target is behind.
   camera.getWorldDirection(dir);right.crossVectors(dir,yAxis).normalize();up.crossVectors(right,dir).normalize();view.set(t.x-pos.x,0,t.z-pos.z);
   let dx=view.dot(right),dy=-view.dot(up);if(Math.hypot(dx,dy)<.08){dy=view.dot(dir)>0?-1:1;dx=0;}if(Math.abs(dy)<.12&&view.dot(dir)<0)dy=.35;
   const angle=Math.atan2(dy,dx)*180/Math.PI+90;
   // Keep the compass centered below the top bar rather than overlapping action panels.
-  arrow.hidden=false;arrow.style.left='50%';arrow.style.top=Math.min(h*.62,panel.offsetTop+panel.offsetHeight+8)+'px';arrow.querySelector('svg').style.transform='rotate('+angle+'deg)';arrow.querySelector('small').textContent=t.label+' · '+distance.toFixed(1)+' m';
+  arrow.hidden=false;arrow.style.left='50%';arrow.style.top=Math.min(h*.62,panel.offsetTop+panel.offsetHeight+8)+'px';arrow.querySelector('svg').style.transform='rotate('+angle+'deg)';const text=t.label+' · '+distance.toFixed(1)+' m',el=arrow.querySelector('small');if(el.textContent!==text)el.textContent=text;
  }
  return {update,destroy(){dead=true;clear();panel.remove();label.remove();arrow.remove();focus.remove();scene.remove(ring,trail);ring.geometry.dispose();ring.material.dispose();trailGeo.dispose();trailMat.dispose();}};
 }
