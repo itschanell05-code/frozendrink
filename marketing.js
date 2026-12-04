@@ -12,7 +12,7 @@ function announce(g,type,label,description,now,duration=5500){g.event={type,labe
 function personal(g,id){return g.marketing.sessions[id]||(g.marketing.sessions[id]={challenge:null,next:0,last:null});}
 function reward(g,kind,hits,total,now,id){const u=personal(g,id);
  const m=g.marketing,ratio=hits/Math.max(1,total),viral=ratio>=.875&&total>=4,mult=[4,8].includes(g.round)?2:1;
- const views=Math.round((kind==='photo'?180:kind==='promo'?220:kind==='comment'?130:100+hits*115)*mult*(g.upgrades?.views||1));
+ const views=Math.round((kind==='photo'?180:kind==='promo'?220:kind==='comment'?130:100+hits*115)*mult*(g.upgrades?.views||1)*(g.admin?.campaignUntil>now?1.25:1));
  m.views+=views;m.likes+=Math.floor(views*.16);m.followers+=Math.floor(views*.035);m.posts+=kind==='dance'||kind==='photo'||kind==='promo'?1:0;
  if(kind==='live')m.live++;if(kind==='comment')m.comments++;if(viral)m.viral++;
  g.views=m.views;g.score+=Math.round(views/12);
