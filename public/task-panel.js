@@ -2,7 +2,7 @@ import './task-logic.js?v=114';
 import './guide-logic.js?v=113';
 export function createTaskPanel(host,cfg){
  const panel=document.createElement('aside');panel.className='fd-personal-task';panel.hidden=true;panel.setAttribute('aria-label','Tu tarea actual');
- panel.innerHTML='<div class="fd-task-header"><span class="fd-task-kicker"></span><button type="button" class="fd-task-minimize" aria-label="Reducir panel de tarea" aria-expanded="true">−</button></div><div class="fd-task-body"><div class="fd-task-status"></div><h3></h3><div class="fd-task-order"></div><div class="fd-task-details"></div><div class="fd-task-clock" hidden><span>TIEMPO RESTANTE</span><strong></strong></div><div class="fd-task-action"></div></div>';
+ panel.innerHTML='<div class="fd-task-header"><div><span class="fd-task-kicker"></span><span class="fd-task-mini"></span></div><button type="button" class="fd-task-minimize" aria-label="Reducir panel de tarea" aria-expanded="true">−</button></div><div class="fd-task-body"><div class="fd-task-status"></div><h3></h3><div class="fd-task-order"></div><div class="fd-task-details"></div><div class="fd-task-clock" hidden><span>TIEMPO RESTANTE</span><strong></strong></div><div class="fd-task-action"></div></div>';
  host.append(panel);const body=panel.querySelector('.fd-task-body'),button=panel.querySelector('button'),slot=panel.querySelector('.fd-task-action'),clock=panel.querySelector('.fd-task-clock'),clockValue=clock.querySelector('strong');
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let last=0,key='',deadline=null,previous='',compact=false,role='',servicePanel=null;
@@ -16,7 +16,7 @@ export function createTaskPanel(host,cfg){
   if(!d){panel.hidden=true;return;}panel.hidden=false;
   if(role!==d.role){role=d.role;panel.dataset.role=role;collapse(false);}
   const sig=JSON.stringify(d);if(sig!==key){
-   key=sig;panel.querySelector('.fd-task-kicker').textContent='FROZEN / '+d.label;panel.querySelector('.fd-task-status').textContent=d.status;panel.querySelector('h3').textContent=d.title;
+   key=sig;panel.querySelector('.fd-task-kicker').textContent='FROZEN / '+d.label;panel.querySelector('.fd-task-status').textContent=d.status;panel.querySelector('.fd-task-mini').textContent=(d.table!=null?'Mesa '+d.table+' · ':'')+d.title;panel.querySelector('h3').textContent=d.title;
    const o=d.order;const orderEl=panel.querySelector('.fd-task-order');
    orderEl.innerHTML=(o?'<span class="fd-task-number">#'+esc(o.id)+'</span>':'')+(d.table!=null?'<span class="fd-task-table"><small>MESA</small><b>'+esc(d.table)+'</b></span>':'');
    orderEl.hidden=!o&&d.table==null;
