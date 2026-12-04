@@ -1,18 +1,19 @@
 'use strict';
-const economy=require('./economy.js');
+const economy=require('./economy.js'),admin=require('./admin.js');
 const cfg=require('./public/service-config.json');
 const fail=message=>{throw Object.assign(Error(message),{status:400});};
 const near=(p,x,z,r=1.4)=>p.pos&&Math.hypot(p.pos.x-x,p.pos.z-z)<=r+.28;
 const station=(p,s)=>near(p,s.x,s.z,s.reach);
 function init(g){g.tables=cfg.tables.map(s=>({id:s.id,state:'free',orderId:null,until:0}));g.customers=[];g.cash=0;g.cleaned=0;}
-function newCustomer(g,o,now){const original=({Pequeño:10000,Mediano:14000,Grande:18000}[o.size]||14000)+o.toppings.length*1000;const price=g.marketing?.promoUntil>now?Math.round(original*.9):original;const method=Math.random()<.55?'cash':'card';const bills=[10000,20000,30000,50000].filter(x=>x>=price),tender=method==='cash'?bills[Math.floor(Math.random()*bills.length)]:price;const type=['Habitual','Apurada','Curiosa','Fiestera','Amable'][Math.floor(Math.random()*5)];Object.assign(o,{price,method,tender,customerType:type,arrives:now+3200});if(type==='Apurada')o.deadline-=8000;g.customers.push({id:o.id,state:'arriving',at:now,table:null,type});}
+function newCustomer(g,o,now){const original=({Pequeño:10000,Mediano:14000,Grande:18000}[o.size]||14000)+o.toppings.length*1000;const price=g.marketing?.promoUntil>now?Math.round(original*.9):original;const method=Math.random()<.55?'cash':'card';const bills=[10000,20000,30000,50000].filter(x=>x>=price),tender=method==='cash'?bills[Math.floor(Math.random()*bills.length)]:price;const type=['Habitual','Apurada','Curiosa','Fiestera','Amable'][Math.floor(Math.random()*5)];Object.assign(o,{price,method,tender,customerType:type,arrives:now+3200});if(type==='Apurada')o.deadline-=8000;admin.setupPayment(g,o);g.customers.push({id:o.id,state:'arriving',at:now,table:null,type});}
 function customer(g,o){return g.customers.find(c=>c.id===o.id);}
 function checkout(g,p,o,change,now,bot=false){
  if(!bot&&!station(p,cfg.cashier))fail('Acércate a la caja.');
  if(now<o.arrives)fail('El cliente aún está entrando.');
- const table=g.tables.filter(t=>t.state==='free').sort((a,b)=>{const x=cfg.tables.find(t=>t.id===a.id),y=cfg.tables.find(t=>t.id===b.id);return Math.hypot(x.x-2,x.z-2)-Math.hypot(y.x-2,y.z-2);})[0];if(!table)fail('No hay mesas libres. Espera a que la mesera limpie.');
+ if(o.paymentCheck&&!o.paymentCheck.verified)fail('Verifica el pago en el terminal administrativo.');
+ const table=g.tables.find(t=>t.state==='free'&&t.id===g.admin?.tableChoice)||g.tables.filter(t=>t.state==='free').sort((a,b)=>{const x=cfg.tables.find(t=>t.id===a.id),y=cfg.tables.find(t=>t.id===b.id);return Math.hypot(x.x-2,x.z-2)-Math.hypot(y.x-2,y.z-2);})[0];if(!table)fail('No hay mesas libres. Espera a que la mesera limpie.');
  if(o.method==='cash'&&!bot&&!g.upgrades?.autoChange&&(change===undefined||change===null||String(change).trim()===''||Number(change)!==o.tender-o.price))fail('El cambio no es correcto.');
- o.state='cook';o.table=table.id;table.state='occupied';table.orderId=o.id;g.cash+=o.price;economy.pay(g,o);g.score+=10;
+ if(g.admin)g.admin.tableChoice=null;o.state='cook';o.table=table.id;table.state='occupied';table.orderId=o.id;g.cash+=o.price;economy.pay(g,o);g.score+=10;
  const c=customer(g,o);if(c){c.state='seating';c.table=table.id;c.at=now;c.travel=Math.max(3200,Math.round((Math.abs(cfg.tables.find(t=>t.id===table.id).x)+6)*360));}
 }
 function pickup(g,p,o,now,bot=false){
@@ -46,6 +47,6 @@ function interact(r,p,d,now=Date.now()){
 }
 function bot(r,p,now){const g=r.game;
  if(p.role==='cashier'){const o=g.orders.find(o=>o.state==='cashier'&&now>=o.arrives);if(o&&g.tables.some(t=>t.state==='free'))checkout(g,p,o,0,now,true);}
- if(p.role==='waiter'){if(p.delivery){deliver(g,p,now,true);return;}const dirty=g.tables.find(t=>t.state==='dirty');if(dirty){clean(g,p,dirty.id,true);return;}const o=g.orders.find(o=>o.state==='waiter');if(o)pickup(g,p,o,now,true);}
+ if(p.role==='waiter'){if(p.delivery){deliver(g,p,now,true);return;}const dirty=admin.dirty(g);if(dirty){clean(g,p,dirty.id,true);return;}const o=g.orders.find(o=>o.state==='waiter');if(o)pickup(g,p,o,now,true);}
 }
 module.exports={init,newCustomer,interact,tick,expire,release,bot,cfg};
