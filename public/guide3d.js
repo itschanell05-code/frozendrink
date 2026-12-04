@@ -7,18 +7,18 @@ export function createGuide(scene,host,cfg){
  const trailGeo=new T.ShapeGeometry((()=>{const sh=new T.Shape();sh.moveTo(-.18,.12);sh.lineTo(0,-.08);sh.lineTo(.18,.12);sh.lineTo(.18,-.02);sh.lineTo(0,-.24);sh.lineTo(-.18,-.02);sh.closePath();return sh;})());trailGeo.rotateX(-Math.PI/2);
  const trailMat=new T.MeshBasicMaterial({color:0x75ffd6,transparent:true,opacity:.94,depthWrite:false,side:T.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2});
  const trail=new T.InstancedMesh(trailGeo,trailMat,110);trail.count=0;trail.frustumCulled=false;trail.visible=false;scene.add(trail);
- const dummy=new T.Object3D();let points=[],routeKey='',lastRoute=0,routeFrom=null;
+ const dummy=new T.Object3D();let points=[],routeKey='',lastRoute=0,routeFrom=null,lastTrail=0;
  function clearTrail(){trail.visible=false;trail.count=0;points=[];routeKey='';routeFrom=null;}
  function updateTrail(pos,t,clock,arrived){
-  if(arrived){clearTrail();return;}
+  if(arrived){clearTrail();return;}if(clock-lastTrail<33)return;lastTrail=clock;
   const key=t.x+':'+t.z,move=routeFrom?Math.hypot(pos.x-routeFrom.x,pos.z-routeFrom.z):Infinity;
-  if(key!==routeKey||(!points.length&&clock-lastRoute>900)||move>.80&&clock-lastRoute>360){
+  if(key!==routeKey||(!points.length&&clock-lastRoute>650)||move>1.15&&clock-lastRoute>500){
    points=navigator.route({x:pos.x,z:pos.z},t);routeKey=key;routeFrom={x:pos.x,z:pos.z};lastRoute=clock;
   }
   if(!points.length){trail.visible=false;return;}
   while(points.length>1&&Math.hypot(pos.x-points[0].x,pos.z-points[0].z)<.40)points.shift();
   // Never draw a straight segment through furniture if the player takes a different path.
-  if(!navigator.line(pos,points[0])){trail.visible=false;points=[];return;}
+  if(!navigator.line(pos,points[0])){trail.visible=false;points=[];routeKey='';return;}
   let from=pos,n=0,carry=.4+(clock*.0017% .48);
   for(const to of points){const dx=to.x-from.x,dz=to.z-from.z,len=Math.hypot(dx,dz);if(len<.001){from=to;continue;}
    while(carry<len&&n<110){const a=carry/len;dummy.position.set(from.x+dx*a,.085,from.z+dz*a);dummy.rotation.set(0,Math.atan2(dx,dz),0);dummy.scale.setScalar(1);dummy.updateMatrix();trail.setMatrixAt(n++,dummy.matrix);carry+=.48;}carry-=len;from=to;if(n>=110)break;
@@ -52,7 +52,7 @@ export function createGuide(scene,host,cfg){
   proj.set(t.x,.30,t.z).project(camera);
   view.set(t.x,.30,t.z).applyMatrix4(camera.matrixWorldInverse);
   const px=(proj.x*.5+.5)*w,py=(-proj.y*.5+.5)*h;
-  const blockedUI=(x,y)=>[panel,host.querySelector('.fd-hud'),host.querySelector('.fd-kitchen:not([hidden])'),host.querySelector('.fd-marketing:not([hidden])')].some(el=>{if(!el||el.hidden||!el.getClientRects().length)return false;const r=el.getBoundingClientRect();return x+hr.left>r.left-40&&x+hr.left<r.right+40&&y+hr.top>r.top-30&&y+hr.top<r.bottom+30;});
+  const blockedUI=(x,y)=>[panel,host.querySelector('.fd-hud'),host.querySelector('.fd-personal-task:not([hidden])'),host.querySelector('.fd-kitchen:not([hidden])'),host.querySelector('.fd-marketing:not([hidden])')].some(el=>{if(!el||el.hidden||!el.getClientRects().length)return false;const r=el.getBoundingClientRect();return x+hr.left>r.left-40&&x+hr.left<r.right+40&&y+hr.top>r.top-30&&y+hr.top<r.bottom+30;});
   if(view.z<0&&Math.abs(proj.x)<.83&&Math.abs(proj.y)<.72&&!blockedUI(px,py)){
    label.hidden=false;label.style.transform='translate('+Math.round(px)+'px,'+Math.round(py)+'px) translate(-50%,-100%)';label.querySelector('span').textContent=t.label+' · '+distance.toFixed(1)+' m';return;
   }
