@@ -15,7 +15,7 @@
   }
   if(p.role==='waiter'){
    if(p.delivery){const o=g.orders.find(x=>x.id===p.delivery.orderId&&x.carrier===p.id&&x.state==='carrying');if(o)return {...order(o),status:'EN TU BANDEJA',title:'Entrega en mesa '+o.table,detail:'Lleva el granizado a la mesa indicada.'};}
-   const dirty=g.tables.find(x=>x.state==='dirty');
+   const dirty=g.tables.find(x=>x.state==='dirty'&&x.id===g.admin?.cleanTable)||g.tables.find(x=>x.state==='dirty');
    if(dirty)return {...base,table:dirty.id,status:'LIMPIEZA',title:'Limpia mesa '+dirty.id,detail:'Libera la mesa para el siguiente cliente.'};
    const o=g.orders.find(x=>x.state==='waiter'&&x.cup&&!x.carrier);
    if(o)return {...order(o),status:'LISTO PARA RECOGER',title:'Recoge en cocina',detail:'Disponible hasta que una mesera lo recoja.'};
@@ -25,7 +25,7 @@
    const o=g.orders.find(x=>x.state==='cashier'&&x.arrives<=now);
    if(!o)return {...base,status:'DISPONIBLE',title:'Espera al cliente',detail:'Quédate cerca de la caja.'};
    const full=!g.tables.some(t=>t.state==='free');
-   return {...order(o),status:full?'MESAS OCUPADAS':'POR COBRAR',title:full?'Espera mesa libre':o.method==='card'?'Cobro con tarjeta':'Cobro en efectivo',metrics:[['Total',o.price],['Recibido',o.method==='cash'?o.tender:null]],detail:full?'Espera a que servicio libere una mesa.':'Confirma el cobro en la caja.'};
+   return {...order(o),status:full?'MESAS OCUPADAS':o.paymentCheck&&!o.paymentCheck.verified?'VERIFICACIÓN PENDIENTE':'POR COBRAR',title:full?'Espera mesa libre':o.paymentCheck&&!o.paymentCheck.verified?'Resuelve el pago':o.method==='card'?'Cobro con tarjeta':'Cobro en efectivo',metrics:[['Total',o.price],['Recibido',o.method==='cash'?o.tender:null]],detail:full?'Espera a que servicio libere una mesa.':o.paymentCheck&&!o.paymentCheck.verified?'Abre el terminal administrativo.':'Confirma el cobro en la caja.'};
   }
   if(p.role==='marketing'){
    const m=g.marketing||{},u=m.sessions?.[p.id]||{},c=u.challenge;
