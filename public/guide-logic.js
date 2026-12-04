@@ -26,7 +26,7 @@
   if(p.role==='waiter'){
    const s=cfg.service,tableTarget=id=>{const t=s.tables.find(t=>t.id===id);return t&&{x:t.serviceX,z:t.serviceZ,reach:1.35,label:'Mesa '+id};};
    if(p.delivery)return go('wait-deliver',tableTarget(p.delivery.table),'Entrega en mesa '+p.delivery.table,'Lleva el vaso al círculo de esa mesa y pulsa E o Entregar granizado. No lo dejes en otra mesa.','.fd-service button',2,3);
-   const dirty=g.tables.find(t=>t.state==='dirty');
+   const dirty=g.tables.find(t=>t.state==='dirty'&&t.id===g.admin?.cleanTable)||g.tables.find(t=>t.state==='dirty');
    if(dirty)return go('wait-clean',tableTarget(dirty.id),'Limpia la mesa '+dirty.id,'Pulsa E junto a la mesa sucia para dejarla disponible para el siguiente cliente.','.fd-service button',3,3);
    const ready=g.orders.find(o=>o.state==='waiter'&&o.cup);
    if(ready)return go('wait-pickup',s.pickup,'Recoge el pedido #'+ready.id,'En el mostrador pulsa E o Recoger granizado. Después sigue la flecha a la mesa asignada.','.fd-service button',1,3);
@@ -37,6 +37,7 @@
    if(!near(s))return go('cash-go',s,'Ve detrás de la caja','Colócate en el círculo del lado de la cajera, no en la fila de clientes.',null,1,3);
    if(!o)return ui('cash-wait','Espera al siguiente cliente','Los clientes llegan automáticamente. Quédate junto a la caja; la comanda aparecerá cuando se acerquen.',null,1,3);
    if(!g.tables.some(t=>t.state==='free'))return ui('cash-full','Espera una mesa libre','Las meseras deben entregar y limpiar antes de poder cobrar otro pedido.',null,1,3);
+   if(o.paymentCheck&&!o.paymentCheck.verified)return ui('cash-verify-'+o.id,'Verifica el pago','Abre el terminal administrativo y resuelve la incidencia antes del cobro.','.fd-admin-open',2,3,'M');
    if(o.method==='cash'&&!g.upgrades?.autoChange)return ui('cash-change-'+o.id,'Calcula el cambio','Resta el total al efectivo recibido. Escribe el resultado y pulsa Confirmar cambio. El pedido pasará a cocina.','.fd-service input',2,3,'E');
    return ui('cash-confirm-'+o.id,o.method==='card'?'Cobra con tarjeta':'Confirma el cobro','Pulsa E o el botón de cobro. La comanda se envía a cocina y se asigna una mesa.','.fd-service button',3,3,'E');
   }
