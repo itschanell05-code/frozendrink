@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {buildShop} from './shop.js?v=110';
-import {createKitchen} from './kitchen3d.js?v=111';
+import {createKitchen} from './kitchen3d.js?v=113';
 import {createService} from './service3d.js?v=111';
 import {createMarketing} from './marketing3d.js?v=111';
-import {createGuide} from './guide3d.js?v=111';
+import {createGuide} from './guide3d.js?v=113';
 import {createEffects} from './effects.js?v=110';
 import {makeCharacter} from './avatar-fallback.js?v=100rc1';
 import './motion.js?v=010';
@@ -27,25 +27,36 @@ export async function createGame(host,initial,onAction){
  const sun=new T.DirectionalLight(0xfff4ec,2.6);sun.position.set(9,19,13);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-24,right:20,top:20,bottom:-20,near:1,far:45});sun.shadow.normalBias=.045;sun.shadow.bias=-.0003;scene.add(sun);
  const fill=new T.DirectionalLight(0xf3e9ff,.70);fill.position.set(-8,10,-7);scene.add(fill);
  const ground=new T.Mesh(new T.PlaneGeometry(160,160),new T.MeshStandardMaterial({color:0xdcb6cd,roughness:.92}));ground.rotation.x=-Math.PI/2;ground.position.y=-.44;ground.receiveShadow=true;scene.add(ground);
- const shop=buildShop(scene,layout);const kitchen=createKitchen(scene,host,kConfig,d=>onAction(d));const service=createService(scene,host,serviceConfig,kConfig,d=>onAction(d));const marketing=createMarketing(scene,host,marketingConfig,d=>onAction(d));const effects=createEffects(host);const guide=createGuide(scene,host,{kitchen:kConfig,service:serviceConfig,marketing:marketingConfig});const tint=new T.Color(initial.game.theme?.color||'#f3b5d7'),sunTint=new T.Color(initial.game.round===6?'#ff7c91':'#fff0e4'),fillTint=new T.Color(0xf3e9ff).lerp(tint,.16),keyTint=new T.Color(0xfff4ec).lerp(sunTint,.20);
- // Actual world-space order display: a live texture attached to the player's work station.
- const boardCanvas=document.createElement('canvas');boardCanvas.width=1536;boardCanvas.height=768;const boardCtx=boardCanvas.getContext('2d');boardCtx.scale(2,2);
+ const shop=buildShop(scene,layout);const kitchen=createKitchen(scene,host,kConfig,d=>onAction(d));const service=createService(scene,host,serviceConfig,kConfig,d=>onAction(d));const marketing=createMarketing(scene,host,marketingConfig,d=>onAction(d));const effects=createEffects(host);const guide=createGuide(scene,host,{layout,kitchen:kConfig,service:serviceConfig,marketing:marketingConfig});const tint=new T.Color(initial.game.theme?.color||'#f3b5d7'),sunTint=new T.Color(initial.game.round===6?'#ff7c91':'#fff0e4'),fillTint=new T.Color(0xf3e9ff).lerp(tint,.16),keyTint=new T.Color(0xfff4ec).lerp(sunTint,.20);
+ // Shared fixed wall display: all 20 active orders, no floating personal sprites.
+ const boardCanvas=document.createElement('canvas');boardCanvas.width=4096;boardCanvas.height=768;const boardCtx=boardCanvas.getContext('2d');
  const boardTex=new T.CanvasTexture(boardCanvas);boardTex.colorSpace=T.SRGBColorSpace;boardTex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
- const boardMat=new T.SpriteMaterial({map:boardTex,transparent:true,depthTest:true,depthWrite:false});
- const board=new T.Sprite(boardMat);board.scale.set(2.65,1.325,1);scene.add(board);let boardKey='';
+ const board=new T.Mesh(new T.PlaneGeometry(24,4.5),new T.MeshBasicMaterial({map:boardTex,toneMapped:false}));board.position.set(-4,4.65,-7.66);scene.add(board);
+ const frameBoard=new T.Mesh(new T.BoxGeometry(24.22,4.72,.15),new T.MeshStandardMaterial({color:0x503247,roughness:.38,metalness:.3}));frameBoard.position.set(-4,4.65,-7.79);scene.add(frameBoard);
+ let boardKey='';
  function updateBoard(now){
-  const self=room.players.find(p=>p.id===room.you),station=layout.stations.find(s=>s.role===self?.role);if(!station){board.visible=false;return;}
-  board.visible=room.phase==='playing'&&now>=room.game.starts;
-  const orders=room.game.orders.filter(o=>o.state===self.role&&(!o.cook||o.cook===self.id)),first=orders.find(o=>o.id===self.prep?.orderId)||orders[0],second=orders.find(o=>o!==first),remaining=first?Math.max(0,Math.ceil((first.deadline-now)/1000)):0;
-  board.position.set(station.x,2.75,station.z);board.visible=board.visible&&self.role!=='cashier';
-  const key=JSON.stringify([self.role,first,second,remaining,orders.length,Math.ceil(Math.max(0,room.game.nextPromo-now)/1000)]);if(key===boardKey)return;boardKey=key;
-  const c=boardCtx;c.clearRect(0,0,768,384);c.fillStyle='#301729ed';c.beginPath();c.roundRect(12,12,744,360,36);c.fill();c.strokeStyle='#ffc4e3';c.lineWidth=5;c.stroke();
-  c.fillStyle='#ff9fd2';c.font='bold 27px Arial';c.fillText(station.label.toUpperCase(),38,57,692);
-  c.fillStyle='#fff7fc';c.font='bold 39px Arial';c.fillText(self.role==='marketing'?'FROZEN LIVE':first?'#'+first.id+' '+first.flavor:'Sin comandas',38,120,692);
-  c.font='25px Arial';c.fillStyle='#f5d3e6';c.fillText(first?first.size+' • '+(first.drink||'')+' • '+first.toppings.join(', '):self.role==='marketing'?'Publica una promoción':'Esperando pedidos',38,167,692);
-  c.fillStyle=remaining>15?'#9ce8c3':'#ffb18d';c.font='bold 30px Arial';c.fillText(first?remaining+' s restantes':self.role==='marketing'?'Pulsa E para publicar':'Todo al día',38,218,692);
-  c.fillStyle='#ffc0e1';c.font='24px Arial';c.fillText(second?'Siguiente: #'+second.id+' '+second.flavor:orders.length+' pedidos pendientes',38,264,692);
-  c.fillStyle='#d74b98';c.beginPath();c.roundRect(38,291,692,54,16);c.fill();c.fillStyle='#fff';c.font='bold 26px Arial';c.fillText('E  ·  '+(self.role==='marketing'?'PUBLICAR':self.role==='cook'?'ESTACIONES DE COCINA':self.role==='cashier'?'COBRAR':'ENTREGAR'),58,328,650);boardTex.needsUpdate=true;
+  const orders=room.game.orders,sec=Math.floor(now/1000),key=JSON.stringify([orders,sec,room.players.map(p=>[p.id,p.name]),room.game.round]);if(key===boardKey)return;boardKey=key;
+  const c=boardCtx;c.fillStyle='#1d1828';c.fillRect(0,0,4096,768);c.strokeStyle='#fa83cb';c.lineWidth=8;c.strokeRect(6,6,4084,756);
+  c.font='bold 53px Arial';c.fillStyle='#ffb0dd';c.fillText('FROZEN DRINK  /  MURO DE COMANDAS',32,66);
+  c.font='bold 28px Arial';c.fillStyle='#b1ffe0';c.textAlign='right';c.fillText(orders.length+' ACTIVAS  •  ASIGNACIÓN AUTOMÁTICA',4060,64);c.textAlign='left';
+  const state={cashier:'POR COBRAR',cook:'COCINA',waiter:'LISTO',carrying:'EN CAMINO'};
+  const colors={cashier:'#ffd082',cook:'#a7d9ff',waiter:'#9dffd4',carrying:'#e9b5ff'};
+  function rowText(txt,x,y,font,color,max){c.font=font;c.fillStyle=color;c.fillText(txt,x,y,max);}
+  for(let i=0;i<20;i++){
+   const x=24+(i%10)*405,y=91+Math.floor(i/10)*328,w=391,h=314,o=orders[i];
+   c.fillStyle=o?'#35263c':'#27212f';c.beginPath();c.roundRect(x,y,w,h,17);c.fill();
+   if(!o){rowText('—',x+20,y+65,'bold 36px Arial','#68596f',w-40);continue;}
+   const col=colors[o.state]||'#ffc6e4',owner=room.players.find(p=>p.id===(o.cook||o.carrier));
+   c.fillStyle=col;c.fillRect(x+3,y+15,7,h-30);
+   rowText('#'+o.id+'  '+(state[o.state]||o.state),x+22,y+42,'bold 29px Arial',col,w-44);
+   rowText(o.flavor,x+22,y+88,'bold 34px Arial','#fff5fb',w-44);
+   rowText(o.size+' · '+o.drink,x+22,y+129,'28px Arial','#f4d9ec',w-44);
+   const ts=o.toppings||[];rowText(ts.length?ts[0]:'Sin toppings',x+22,y+168,'25px Arial','#f4d9ec',w-44);
+   if(ts.length>1)rowText(ts.slice(1).join(' · '),x+22,y+199,'24px Arial','#f4d9ec',w-44);
+   rowText(owner?owner.name:o.state==='cook'?'En cola':o.table?'Mesa '+o.table:'Caja',x+22,y+244,'bold 27px Arial',col,w-44);
+   const remaining=Math.max(0,Math.ceil((o.deadline-now)/1000));rowText(remaining+' s  '+(o.table?'· Mesa '+o.table:''),x+22,y+282,'bold 26px Arial',remaining<15?'#ff927d':'#d9f8e8',w-44);
+  }
+  boardTex.needsUpdate=true;
  }
 
  const overlay=document.createElement('div');overlay.className='fd-cinema';overlay.innerHTML='<div class="fd-letterbox top"></div><div class="fd-letterbox bottom"></div><div class="fd-cinema-copy"><span>FROZEN DRINK • TEMPORADA 01</span><strong></strong><small></small></div>';host.append(overlay);
