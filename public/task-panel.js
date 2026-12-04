@@ -1,5 +1,5 @@
-import './task-logic.js?v=114';
-import './guide-logic.js?v=113';
+import './task-logic.js?v=115';
+import './guide-logic.js?v=115';
 export function createTaskPanel(host,cfg){
  const panel=document.createElement('aside');panel.className='fd-personal-task';panel.hidden=true;panel.setAttribute('aria-label','Tu tarea actual');
  panel.innerHTML='<div class="fd-task-header"><div><span class="fd-task-kicker"></span><span class="fd-task-mini"></span></div><button type="button" class="fd-task-minimize" aria-label="Reducir panel de tarea" aria-expanded="true">−</button></div><div class="fd-task-body"><div class="fd-task-status"></div><h3></h3><div class="fd-task-order"></div><div class="fd-task-details"></div><div class="fd-task-clock" hidden><span>TIEMPO RESTANTE</span><strong></strong></div><div class="fd-task-action"></div></div>';
