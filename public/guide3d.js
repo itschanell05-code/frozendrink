@@ -1,5 +1,5 @@
 import * as T from 'three';
-import './guide-logic.js?v=113';
+import './guide-logic.js?v=115';
 import './motion.js?v=010';
 import './navigation.js?v=113';
 export function createGuide(scene,host,cfg){
