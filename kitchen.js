@@ -1,5 +1,5 @@
 'use strict';
-const economy=require('./economy.js');
+const economy=require('./economy.js'),admin=require('./admin.js');
 const config=require('./public/kitchen-config.json');
 const fail=message=>{throw Object.assign(Error(message),{status:400});};
 const active=(r,now)=>r.phase==='playing'&&now>=r.game.starts&&now<r.game.ends;
@@ -10,7 +10,7 @@ function release(g,p,waste=false){const o=orderFor(g,p);if(o)delete o.cook;if(wa
 function claim(g,p,id){if(p.prep?.orderId===Number(id)&&orderFor(g,p))return;if(p.prep)fail('Termina o desecha el vaso actual primero.');const o=g.orders.find(o=>o.id===Number(id)&&o.state==='cook'&&!o.cook);if(!o)fail('Esta comanda ya fue tomada.');o.cook=p.id;p.lastAssigned=++g.assignmentSerial;p.prep={orderId:o.id,size:null,flavor:null,drink:null,toppings:[],fill:0,overflow:false,task:null};}
 function assign(r,now=Date.now()){
  if(!active(r,now))return;
- const g=r.game,queue=g.orders.filter(o=>o.state==='cook'&&!o.cook&&o.deadline>now).sort((a,b)=>a.id-b.id);
+ const g=r.game,queue=g.orders.filter(o=>o.state==='cook'&&!o.cook&&o.deadline>now).sort((a,b)=>Number(!!b.priority)-Number(!!a.priority)||a.id-b.id);
  const free=r.players.filter(p=>p.role==='cook'&&!p.prep).sort((a,b)=>(a.lastAssigned||0)-(b.lastAssigned||0)||Number(a.bot)-Number(b.bot));
  for(const p of free){const o=queue.shift();if(!o)break;claim(g,p,o.id);}
 }
@@ -22,18 +22,18 @@ function interact(r,p,d,now=Date.now()){
  if(d.kind==='repair'){if(s.kind!=='machine'||!g.broken?.[s.index])fail('La máquina no está averiada.');if(p.prep?.task)fail('Termina la acción primero.');g.broken[s.index]=false;g.score+=15;return;}
  if(d.kind==='refill'){if(s.kind!=='machine')fail('Selecciona una máquina.');if(g.stock[s.index]>=(g.upgrades?.capacity||config.capacity))fail('La máquina está llena.');if(p.prep?.task)fail('Espera a terminar la acción.');g.stock[s.index]=g.upgrades?.capacity||config.capacity;return;}
  const o=orderFor(g,p),v=p.prep;if(!v||!o)fail('Selecciona primero una comanda libre.');if(v.task)fail('Espera a terminar la preparación.');
- if(s.kind==='cups'){if(v.size)fail('Ya tienes un vaso.');if(!config.sizes.includes(d.value))fail('Selecciona un tamaño válido.');v.size=d.value;return;}
+ if(s.kind==='cups'){if(v.size)fail('Ya tienes un vaso.');if(!config.sizes.includes(d.value))fail('Selecciona un tamaño válido.');admin.consume(g,'cups',now);v.size=d.value;return;}
  if(!v.size)fail('Recoge primero un vaso.');
  if(s.kind==='machine'){
   if(g.broken?.[s.index])fail('Máquina averiada: pulsa reparar.');
   if(g.stock[s.index]<=0)fail('Máquina vacía: recarga primero.');
-  if(v.flavor!==null){v.overflow=true;v.fill=1;g.stock[s.index]--;return;}
-  g.stock[s.index]--;v.task={kind:'pour',station:s.id,index:s.index,start:now,end:now+Math.round(1450*(g.upgrades?.prepFactor||1))};return;
+  if(v.flavor!==null){v.overflow=true;v.fill=1;admin.consume(g,'mix',now);g.stock[s.index]--;return;}
+  admin.consume(g,'mix',now);g.stock[s.index]--;v.task={kind:'pour',station:s.id,index:s.index,start:now,end:now+Math.round(1450*(g.upgrades?.prepFactor||1))};return;
  }
  if(v.flavor===null)fail('Sirve primero el granizado.');
- if(s.kind==='drinks'){if(!config.drinks.includes(d.value))fail('Selecciona una botella válida.');if(v.drink)fail('Ya agregaste una bebida.');v.task={kind:'drink',station:s.id,value:d.value,start:now,end:now+Math.round(850*(g.upgrades?.prepFactor||1))};return;}
+ if(s.kind==='drinks'){if(!config.drinks.includes(d.value))fail('Selecciona una botella válida.');if(v.drink)fail('Ya agregaste una bebida.');if(d.value!=='Sin alcohol')admin.consume(g,'drinks',now);v.task={kind:'drink',station:s.id,value:d.value,start:now,end:now+Math.round(850*(g.upgrades?.prepFactor||1))};return;}
  if(!v.drink)fail('Agrega primero la bebida.');
- if(s.kind==='toppings'){if(!config.toppings.includes(d.value))fail('Topping inválido.');if(v.toppings.includes(d.value))fail('Ya agregaste ese topping.');if(v.toppings.length>=3)fail('El vaso no admite más toppings.');v.task={kind:'topping',station:s.id,value:d.value,start:now,end:now+Math.round(550*(g.upgrades?.prepFactor||1))};return;}
+ if(s.kind==='toppings'){if(!config.toppings.includes(d.value))fail('Topping inválido.');if(v.toppings.includes(d.value))fail('Ya agregaste ese topping.');if(v.toppings.length>=3)fail('El vaso no admite más toppings.');admin.consume(g,'toppings',now);v.task={kind:'topping',station:s.id,value:d.value,start:now,end:now+Math.round(550*(g.upgrades?.prepFactor||1))};return;}
  if(s.kind==='handoff'){
   const same=v.size===o.size&&v.flavor===o.flavor&&v.drink===o.drink&&!v.overflow&&v.fill===1&&v.toppings.length===o.toppings.length&&o.toppings.every(x=>v.toppings.includes(x));
   if(!same)fail('Receta incorrecta o incompleta. Revisa la comanda o desecha el vaso.');
