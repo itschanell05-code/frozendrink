@@ -31,7 +31,7 @@ export function createKitchen(scene,host,config,send){
  const markerLabels=new Map();for(const s of config.stations){const l=textSprite(s.kind==='machine'?'M'+(s.index+1)+' · '+s.label:s.label);l.position.set(s.x,s.kind==='machine'?2.70:1.77,s.z);l.visible=false;group.add(l);markerLabels.set(s.id,l);}
  const held=new Map(),readyCups=new Map();
  const hud=document.createElement('div');hud.className='fd-kitchen fd-cook-actions';hud.hidden=true;host.append(hud);
- const ticket=document.createElement('section');ticket.className='fd-active-recipe';ticket.hidden=true;host.append(ticket);
+ const ticket=document.createElement('section');ticket.className='fd-active-recipe';ticket.hidden=true;host.append(ticket);const resizeTicket=new ResizeObserver(()=>{host.style.setProperty('--fd-recipe-height',ticket.offsetHeight+'px');});resizeTicket.observe(ticket);
  let room=null,nearest=null,lastKey='',ticketKey='',candidate=null,stationSince=0,openStation=null,livePos=null,liveActive=false;
  const close=(pos,s,extra=0)=>!!(pos&&s&&Math.hypot(pos.x-s.x,pos.z-s.z)<=s.reach+extra);
  const local=p=>p?.prep||null;
@@ -99,6 +99,6 @@ export function createKitchen(scene,host,config,send){
   for(let i=0;i<ready.length;i++){const o=ready[i];let h=readyCups.get(o.id);if(!h){h=cupModel();readyCups.set(o.id,h);scene.add(h.g);}h.g.position.set(-2.55+(i%6)*.72,1.035,-2.53);h.g.scale.setScalar(.85);h.fill.visible=true;h.fillMat.color.set(config.colors[config.flavors.indexOf(o.flavor)]||'#ff9dc8');h.topping.visible=o.toppings.length>0;h.straw.visible=true;h.drip.visible=false;}
   for(const [id,h] of readyCups)if(!ready.some(o=>o.id===id)){scene.remove(h.g);dispose(h.g);readyCups.delete(id);}
  }
- return {update,use,destroy(){ticket.remove();hud.remove();}};
+ return {update,use,destroy(){resizeTicket.disconnect();host.style.removeProperty('--fd-recipe-height');ticket.remove();hud.remove();}};
 }
 function dispose(root){root.traverse(o=>{o.geometry?.dispose();if(o.material&&!Array.isArray(o.material)&&![metal,pink,white,transparent].includes(o.material))o.material.dispose();});}
