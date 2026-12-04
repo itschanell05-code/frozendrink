@@ -5,9 +5,15 @@ const fail=message=>{throw Object.assign(Error(message),{status:400});};
 const active=(r,now)=>r.phase==='playing'&&now>=r.game.starts&&now<r.game.ends;
 const near=(p,s)=>p.pos&&Math.hypot(p.pos.x-s.x,p.pos.z-s.z)<=s.reach+.28;
 const orderFor=(g,p)=>g.orders.find(o=>o.id===p.prep?.orderId&&o.state==='cook'&&o.cook===p.id);
-function init(g){g.stock=config.flavors.map(()=>g.upgrades?.capacity||config.capacity);g.waste=0;g.prepared=0;}
+function init(g){g.stock=config.flavors.map(()=>g.upgrades?.capacity||config.capacity);g.waste=0;g.prepared=0;g.assignmentSerial=0;}
 function release(g,p,waste=false){const o=orderFor(g,p);if(o)delete o.cook;if(waste&&p.prep?.size){g.waste++;economy.waste(g,p.prep);}p.prep=null;}
-function claim(g,p,id){if(p.prep)fail('Termina o desecha el vaso actual primero.');const o=g.orders.find(o=>o.id===Number(id)&&o.state==='cook'&&!o.cook);if(!o)fail('Esta comanda ya fue tomada.');o.cook=p.id;p.prep={orderId:o.id,size:null,flavor:null,drink:null,toppings:[],fill:0,overflow:false,task:null};}
+function claim(g,p,id){if(p.prep?.orderId===Number(id)&&orderFor(g,p))return;if(p.prep)fail('Termina o desecha el vaso actual primero.');const o=g.orders.find(o=>o.id===Number(id)&&o.state==='cook'&&!o.cook);if(!o)fail('Esta comanda ya fue tomada.');o.cook=p.id;p.lastAssigned=++g.assignmentSerial;p.prep={orderId:o.id,size:null,flavor:null,drink:null,toppings:[],fill:0,overflow:false,task:null};}
+function assign(r,now=Date.now()){
+ if(!active(r,now))return;
+ const g=r.game,queue=g.orders.filter(o=>o.state==='cook'&&!o.cook&&o.deadline>now).sort((a,b)=>a.id-b.id);
+ const free=r.players.filter(p=>p.role==='cook'&&!p.prep).sort((a,b)=>(a.lastAssigned||0)-(b.lastAssigned||0)||Number(a.bot)-Number(b.bot));
+ for(const p of free){const o=queue.shift();if(!o)break;claim(g,p,o.id);}
+}
 function interact(r,p,d,now=Date.now()){
  if(!active(r,now)||p.role!=='cook')fail('Solo una cocinera puede preparar durante la ronda.');
  const g=r.game;if(d.kind==='claim'){claim(g,p,d.id);return;}
@@ -52,4 +58,4 @@ function bot(r,p,now){
  const idx=config.flavors.indexOf(o.flavor);if(g.stock[idx]<=0)g.stock[idx]=config.capacity;g.stock[idx]--;
  o.cup={size:o.size,flavor:o.flavor,drink:o.drink,toppings:[...o.toppings]};o.state='waiter';delete o.cook;p.prep=null;g.prepared++;g.score+=20;
 }
-module.exports={init,claim,interact,tick,bot,release,config};
+module.exports={init,assign,claim,interact,tick,bot,release,config};
