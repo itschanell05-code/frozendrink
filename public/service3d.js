@@ -18,10 +18,10 @@ export function createService(scene,host,cfg,kConfig,send){
  const ring=new T.Mesh(new T.RingGeometry(.50,.61,48),new T.MeshBasicMaterial({color:0x70e5ff,side:T.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.y=.045;scene.add(ring);ring.visible=false;
  const panel=document.createElement('div');panel.className='fd-kitchen fd-service';panel.hidden=true;host.append(panel);
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let room=null,near=false,mode='',selectedOrder=null,table=null,lastKey='';
+ let room=null,live=false,near=false,mode='',selectedOrder=null,table=null,lastKey='';
  function act(d){send({service:true,...d});}
  function use(key='E'){
-  if(!room)return false;const p=room.players.find(p=>p.id===room.you);if(!['cashier','waiter'].includes(p?.role))return false;
+  if(!room||!live)return false;const p=room.players.find(p=>p.id===room.you);if(!['cashier','waiter'].includes(p?.role))return false;
   if(key!=='E'&&key!=='F')return true;
   if(!near){send({kind:'hint',message:'Acércate al círculo azul.'});return true;}
   if(mode==='cash'){if(selectedOrder?.method==='card'||room.game.upgrades?.autoChange)act({kind:'checkout',id:selectedOrder.id});else panel.querySelector('input')?.focus({preventScroll:true});}
@@ -29,10 +29,10 @@ export function createService(scene,host,cfg,kConfig,send){
   else if(mode==='deliver')act({kind:'deliver'});else if(mode==='clean'&&table)act({kind:'clean',table:table.id});
   return true;
  }
- panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!near)return;if(mode==='cash'&&selectedOrder){const change=panel.querySelector('input')?.value;act({kind:'checkout',id:selectedOrder.id,change});}else use();});
+ panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!near||!live||b.disabled)return;if(mode==='cash'&&selectedOrder){const change=panel.querySelector('input')?.value;act({kind:'checkout',id:selectedOrder.id,change});}else use();});
  panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();panel.querySelector('button')?.click();}});
  function update(next,avatars,now,active,fpCamera=null){
-  room=next;const g=room.game,p=room.players.find(x=>x.id===room.you),pos=avatars.get(room.you)?.root.position;
+  room=next;live=active;const g=room.game,p=room.players.find(x=>x.id===room.you),pos=avatars.get(room.you)?.root.position;
   const queued=g.customers.filter(c=>c.state==='queue'||c.state==='arriving');
   for(const c of g.customers){let a=people.get(c.id);if(!a){a=person(c.id);people.set(c.id,a);scene.add(a.root);}const dt=(now-c.at)/1000,idx=Math.max(0,queued.findIndex(q=>q.id===c.id)),q=v(5.5+Math.floor(idx/8)*.75,0,2.1+idx%8*.92),entrance=v(4.8,0,11.7),s=cfg.tables.find(t=>t.id===c.table);
    const seat=s?v(s.x+.92,.0,s.z):q,service=s?v(s.serviceX,0,s.serviceZ):q;let dest=q;
@@ -49,7 +49,7 @@ export function createService(scene,host,cfg,kConfig,send){
   for(const t of g.tables){const s=cfg.tables.find(x=>x.id===t.id);if(t.state==='dirty'&&!dirty.has(t.id)){const o=cup(0xe9b5d0);o.position.set(s.x+.18,.86,s.z);o.rotation.z=.7;scene.add(o);dirty.set(t.id,o);}else if(t.state!=='dirty'&&dirty.has(t.id)){dispose(dirty.get(t.id));dirty.delete(t.id);}}
   for(const player of room.players){if(!player.delivery)continue;const a=avatars.get(player.id);if(!a)continue;let o=held.get(player.id);if(!o){o=cup(kConfig.colors[kConfig.flavors.indexOf(player.delivery.cup.flavor)]||'#f58abd');held.set(player.id,o);scene.add(o);}const bone=a.hand;if(bone){bone.updateWorldMatrix(true,false);bone.getWorldPosition(o.position);o.position.y-=.035;}else o.position.copy(a.root.position).add(v(.2,.8,.1));if(fpCamera&&player.id===room.you)o.position.set(.32,-.38,-.70).applyMatrix4(fpCamera.matrixWorld);}
   for(const [id,o] of held)if(!room.players.some(p=>p.id===id&&p.delivery)){dispose(o);held.delete(id);}
-  panel.classList.toggle('fd-cashier',p?.role==='cashier');panel.hidden=!active||!['cashier','waiter'].includes(p?.role);ring.visible=false;if(panel.hidden||!pos)return;
+  panel.classList.toggle('fd-cashier',p?.role==='cashier');panel.hidden=!active||!['cashier','waiter'].includes(p?.role);ring.visible=false;if(panel.hidden||!pos){near=false;return;}
   mode='';table=null;selectedOrder=null;let target=null;
   if(p.role==='cashier'){mode='cash';selectedOrder=g.orders.find(o=>o.state==='cashier'&&o.arrives<=now);target=cfg.cashier;}
   else if(p.delivery){mode='deliver';table=cfg.tables.find(t=>t.id===p.delivery.table);if(table)target={x:table.serviceX,z:table.serviceZ,reach:1.35};}
