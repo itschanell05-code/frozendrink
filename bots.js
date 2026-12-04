@@ -31,7 +31,7 @@ function plan(r,p,now){
  const g=r.game;
  if(p.role==='cook'){
   let v=p.prep,o=g.orders.find(o=>o.id===v?.orderId&&o.cook===p.id&&o.state==='cook');
-  if(!o){p.prep=null;o=g.orders.find(o=>o.state==='cook'&&!o.cook);if(!o)return null;kitchen.claim(g,p,o.id);v=p.prep;}
+  if(!o)return null;
   if(v.task)return {target:station(v.task.station),wait:true};
   let id,value,kind='use';
   if(!v.size){id='cups';value=o.size;}else if(!v.flavor){const i=kitchen.config.flavors.indexOf(o.flavor);id='machine'+i;if(g.broken?.[i])kind='repair';else if(!g.stock[i])kind='refill';}
