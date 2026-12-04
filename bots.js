@@ -1,6 +1,6 @@
 'use strict';
 const layout=require('./public/shop-layout.json'),{blocked,advance}=require('./public/motion.js');
-const kitchen=require('./kitchen.js'),service=require('./service.js'),marketing=require('./marketing.js');
+const kitchen=require('./kitchen.js'),service=require('./service.js'),marketing=require('./marketing.js'),admin=require('./admin.js');
 const step=.5,minX=Math.ceil((layout.bounds.minX+.28)/step)*step,minZ=Math.ceil((layout.bounds.minZ+.28)/step)*step,NX=Math.floor((layout.bounds.maxX-.28-minX)/step)+1,NZ=Math.floor((layout.bounds.maxZ-.28-minZ)/step)+1;
 const nodes=Array.from({length:NX*NZ},(_,i)=>({x:minX+i%NX*step,z:minZ+Math.floor(i/NX)*step}));
 const walkable=nodes.map(p=>!blocked(layout,p.x,p.z));
@@ -38,10 +38,10 @@ function plan(r,p,now){
   else if(!v.drink){id='drinks';value=o.drink;}else if(o.toppings.some(t=>!v.toppings.includes(t))){id='toppings';value=o.toppings.find(t=>!v.toppings.includes(t));}else id='handoff';
   return {target:station(id),act:()=>kitchen.interact(r,p,{station:id,value,kind},now)};
  }
- if(p.role==='cashier'){const o=g.orders.find(o=>o.state==='cashier'&&o.arrives<=now);return {target:service.cfg.cashier,act:o&&g.tables.some(t=>t.state==='free')?()=>service.interact(r,p,{kind:'checkout',id:o.id,change:o.tender-o.price},now):null};}
+ if(p.role==='cashier'){const o=g.orders.find(o=>o.state==='cashier'&&o.arrives<=now);return {target:service.cfg.cashier,act:()=>{admin.bot(r,p,now);if(o&&g.tables.some(t=>t.state==='free')&&(!o.paymentCheck||o.paymentCheck.verified))service.interact(r,p,{kind:'checkout',id:o.id,change:o.tender-o.price},now);}};}
  if(p.role==='waiter'){
   if(p.delivery){const t=service.cfg.tables.find(t=>t.id===p.delivery.table);if(t)return {target:{x:t.serviceX,z:t.serviceZ},act:()=>service.interact(r,p,{kind:'deliver'},now)};}
-  const dirty=g.tables.find(t=>t.state==='dirty');if(dirty){const t=service.cfg.tables.find(t=>t.id===dirty.id);return {target:{x:t.serviceX,z:t.serviceZ},act:()=>service.interact(r,p,{kind:'clean',table:t.id},now)};}
+  const dirty=admin.dirty(g);if(dirty){const t=service.cfg.tables.find(t=>t.id===dirty.id);return {target:{x:t.serviceX,z:t.serviceZ},act:()=>service.interact(r,p,{kind:'clean',table:t.id},now)};}
   const o=g.orders.find(o=>o.state==='waiter');return {target:service.cfg.pickup,act:o?()=>service.interact(r,p,{kind:'pickup',id:o.id},now):null};
  }
  const i=r.players.filter(x=>x.role==='marketing').indexOf(p);return {target:i===1?{x:7.9,z:-3.6}:marketing.cfg.studio,act:()=>marketing.bot(r,p,now)};
