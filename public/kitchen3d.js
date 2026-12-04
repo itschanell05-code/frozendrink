@@ -28,11 +28,11 @@ export function createKitchen(scene,host,config,send){
  const bin=make(new T.CylinderGeometry(.31,.25,.66,24,1,true),metal,3.55,.33,-3.65);group.add(bin);group.add(make(new T.CylinderGeometry(.29,.29,.05,24),pink,3.55,.68,-3.65));
  const marker=new T.Mesh(new T.RingGeometry(.47,.55,48),new T.MeshBasicMaterial({color:0xffe275,transparent:true,opacity:.9,side:T.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.position.y=.045;group.add(marker);marker.visible=false;
  const target=new T.Mesh(new T.RingGeometry(.64,.72,48),new T.MeshBasicMaterial({color:0x70f2c5,transparent:true,opacity:.7,side:T.DoubleSide}));target.rotation.x=-Math.PI/2;target.position.y=.04;group.add(target);target.visible=false;
- const markerLabels=new Map();for(const s of config.stations){const l=textSprite(s.kind==='machine'?'M'+(s.index+1)+' · '+s.label:s.label);l.position.set(s.x,s.kind==='machine'?2.70:1.77,s.z);l.visible=false;group.add(l);markerLabels.set(s.id,l);}
+ 
  const held=new Map(),readyCups=new Map();
  const hud=document.createElement('div');hud.className='fd-kitchen fd-cook-actions';hud.hidden=true;host.append(hud);
- const ticket=document.createElement('section');ticket.className='fd-active-recipe';ticket.hidden=true;host.append(ticket);const resizeTicket=new ResizeObserver(()=>{host.style.setProperty('--fd-recipe-height',ticket.offsetHeight+'px');});resizeTicket.observe(ticket);
- let room=null,nearest=null,lastKey='',ticketKey='',candidate=null,stationSince=0,openStation=null,livePos=null,liveActive=false;
+
+ let room=null,nearest=null,lastKey='',candidate=null,stationSince=0,openStation=null,livePos=null,liveActive=false;
  const close=(pos,s,extra=0)=>!!(pos&&s&&Math.hypot(pos.x-s.x,pos.z-s.z)<=s.reach+extra);
  const local=p=>p?.prep||null;
  const recipe=p=>room?.game.orders.find(o=>o.id===p?.prep?.orderId);
@@ -70,12 +70,7 @@ export function createKitchen(scene,host,config,send){
   nearest=openStation;target.visible=false;marker.visible=!!(nearest&&window.FrozenHelp?.enabled()!==false);
   if(nearest)marker.position.set(nearest.x,.045,nearest.z);
   // No camera-facing station labels while walking. The guide supplies the destination instead.
-  for(const l of markerLabels.values())l.visible=false;
-  ticket.hidden=!active||p?.role!=='cook';
-  if(!ticket.hidden){
-   const tk=JSON.stringify([o?.id,o?.flavor,o?.size,o?.drink,o?.toppings,v?.size,v?.flavor,v?.drink,v?.toppings,v?.overflow,!!v?.task]);
-   if(tk!==ticketKey){ticketKey=tk;ticket.innerHTML=o?'<div class="fd-recipe-heading"><small>TU COMANDA · ASIGNADA AUTOMÁTICAMENTE</small><strong>#'+o.id+' · '+esc(o.flavor)+'</strong></div><div class="fd-recipe-parts"><span class="'+(v.size===o.size?'done':'')+'">'+esc(o.size)+'</span><span class="'+(v.flavor===o.flavor?'done':'')+'">'+esc(o.flavor)+'</span><span class="'+(v.drink===o.drink?'done':'')+'">'+esc(o.drink)+'</span><span class="'+(o.toppings.every(x=>v.toppings.includes(x))?'done':'')+'">'+esc(o.toppings.join(' · ')||'Sin toppings')+'</span></div>':'<div class="fd-recipe-heading"><small>COCINA · COMANDAS AUTOMÁTICAS</small><strong>Esperando pedido</strong></div>';}
-  }
+
   hud.hidden=!active||p?.role!=='cook'||!nearest;
   if(!hud.hidden){
    const options=choices(nearest,p),stock=nearest.kind==='machine'?room.game.stock?.[nearest.index]:null,broken=room.game.broken?.[nearest.index],id=esc(nearest.id);
@@ -87,7 +82,7 @@ export function createKitchen(scene,host,config,send){
    }
   }
   for(const player of room.players){const v=player.prep,avatar=avatars.get(player.id);if(!avatar||!v?.size)continue;let h=held.get(player.id);if(!h){h=cupModel();held.set(player.id,h);scene.add(h.g);}
-   const bone=avatar.model.getObjectByName('hand1');if(bone){bone.updateWorldMatrix(true,false);bone.getWorldPosition(h.g.position);h.g.position.y-=.04;}else h.g.position.copy(avatar.root.position).add(new T.Vector3(.22,.86,.12));
+   const bone=avatar.hand;if(bone){bone.updateWorldMatrix(true,false);bone.getWorldPosition(h.g.position);h.g.position.y-=.04;}else h.g.position.copy(avatar.root.position).add(new T.Vector3(.22,.86,.12));
    if(fpCamera&&player.id===room.you){h.g.position.set(.32,-.38,-.70).applyMatrix4(fpCamera.matrixWorld);}
    const size=[.78,.90,1.06][config.sizes.indexOf(v.size)]||.9;h.g.scale.setScalar(size);
    const task=v.task;const fi=v.flavor?config.flavors.indexOf(v.flavor):task?.kind==='pour'?task.index:0;
@@ -99,6 +94,6 @@ export function createKitchen(scene,host,config,send){
   for(let i=0;i<ready.length;i++){const o=ready[i];let h=readyCups.get(o.id);if(!h){h=cupModel();readyCups.set(o.id,h);scene.add(h.g);}h.g.position.set(-2.55+(i%6)*.72,1.035,-2.53);h.g.scale.setScalar(.85);h.fill.visible=true;h.fillMat.color.set(config.colors[config.flavors.indexOf(o.flavor)]||'#ff9dc8');h.topping.visible=o.toppings.length>0;h.straw.visible=true;h.drip.visible=false;}
   for(const [id,h] of readyCups)if(!ready.some(o=>o.id===id)){scene.remove(h.g);dispose(h.g);readyCups.delete(id);}
  }
- return {update,use,destroy(){resizeTicket.disconnect();host.style.removeProperty('--fd-recipe-height');ticket.remove();hud.remove();}};
+ return {update,use,destroy(){hud.remove();}};
 }
 function dispose(root){root.traverse(o=>{o.geometry?.dispose();if(o.material&&!Array.isArray(o.material)&&![metal,pink,white,transparent].includes(o.material))o.material.dispose();});}
