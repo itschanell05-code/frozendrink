@@ -94,7 +94,7 @@ test('V0.9: routes connect all kitchen and service targets without collisions',(
 test('V0.9: bots complete a physical order with navigation',()=>{
  const b=require('../bots.js'),k=require('../kitchen.js'),s=require('../service.js'),a=create('solo');action('select',{...a,role:'marketing'});action('ready',{...a,ready:true});action('start',a);
  const r=rooms.get(a.code),g=r.game,n=Date.now();g.starts=n-1;g.ends=n+180000;const o={id:99,state:'cashier',size:'Mediano',flavor:'Blue Frozen',drink:'Curaçao azul',toppings:['Gomitas'],deadline:n+150000};g.orders.push(o);s.newCustomer(g,o,n-3000);
- for(let t=n;t<n+100000&&g.served===0;t+=50){for(const p of r.players.filter(x=>x.bot))b.tick(r,p,t,.05);k.tick(r,t);s.tick(r,t);}
+ for(let t=n;t<n+100000&&g.served===0;t+=50){for(const p of r.players.filter(x=>x.bot))b.tick(r,p,t,.05);k.tick(r,t);k.assign(r,t);s.tick(r,t);}
  assert.equal(g.served,1);assert.ok(g.prepared===1);rooms.clear();
 });
 
@@ -238,4 +238,22 @@ test('V1.1.2 beginner does not break machines even in final round',()=>{
  const a=create();action('settings',{...a,start:8,count:1,difficulty:'egresado'});action('ready',{...a,ready:true});action('start',a);
  const r=rooms.get(a.code),g=r.game,m=require('../marketing.js');g.starts=Date.now()-100;g.nextEvent=Date.now()-1;m.tick(r,Date.now(),()=>{});
  assert.equal(g.broken.filter(Boolean).length,0);assert.ok(g.bonusQueue<=1);assert.equal(g.theme.toppings,1);rooms.clear();
+});
+
+test('V1.1.3 FIFO auto assignment to available cooks, no duplicates or unpaid orders',()=>{
+ const a=create(),b=join(a,'B'),k=require('../kitchen.js');action('select',{...b,role:'cook'});action('ready',{...a,ready:true});action('ready',{...b,ready:true});action('start',a);
+ const r=rooms.get(a.code),g=r.game,now=Date.now(),c=r.players.filter(p=>p.role==='cook');g.starts=now-1;
+ const order=(id,state='cook')=>({id,state,size:'Mediano',flavor:'Blue Frozen',drink:'Gin',toppings:[],deadline:now+100000});
+ g.orders.push(order(3),order(1),order(2),order(4,'cashier'));k.assign(r,now);
+ assert.equal(c[0].prep.orderId,1);assert.equal(c[1].prep.orderId,2);
+ assert.equal(g.orders.find(o=>o.id===3).cook,undefined);assert.equal(g.orders.find(o=>o.id===4).cook,undefined);
+ k.assign(r,now);assert.equal(c[0].prep.orderId,1);assert.equal(c[1].prep.orderId,2);
+ g.orders.find(o=>o.id===1).state='waiter';delete g.orders.find(o=>o.id===1).cook;c[0].prep=null;k.assign(r,now);
+ assert.equal(c[0].prep.orderId,3);assert.equal(c[1].prep.orderId,2);rooms.clear();
+});
+test('V1.1.3 browser navigation goes around obstacles, not through tables',()=>{
+ const {createNavigator}=require('../public/navigation.js'),{blocked}=require('../public/motion.js'),layout=require('../public/shop-layout.json');
+ const n=createNavigator(layout,blocked),from={x:-15,z:0},to={x:-15,z:3.65};
+ assert.ok(!n.line(from,to));const path=n.route(from,to);assert.ok(path.length>1);
+ let prev=from;for(const p of path){assert.ok(n.line(prev,p));prev=p;}assert.equal(prev.x,to.x);assert.equal(prev.z,to.z);
 });
