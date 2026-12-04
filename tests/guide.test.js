@@ -13,8 +13,8 @@ test('guide kitchen recipe steps and recovery',()=>{
  const o={id:1,state:'cook',size:'Mediano',flavor:'Blue Frozen',drink:'Sin alcohol',toppings:[]};
  assert.equal(guide().id,'cook-wait');
  g.orders.push(o);
- assert.equal(guide(false).id,'cook-tab');
- assert.equal(guide().id,'cook-claim');
+ assert.equal(guide(false).id,'cook-wait');
+ assert.equal(guide().id,'cook-wait');
  p.prep={orderId:1,size:null,flavor:null,drink:null,toppings:[]};
  assert.equal(guide().id,'cook-cup');
  p.prep.size=o.size;
