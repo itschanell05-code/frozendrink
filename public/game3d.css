@@ -225,3 +225,5 @@ body.fd-playing{overflow:hidden;overscroll-behavior:none}
 .fd-playing .fd-controls{max-width:calc(100vw - 220px)}
 @media(max-width:650px){.fd-playing .fd-cook-actions{width:min(320px,64vw);bottom:205px;padding:8px}.fd-playing .fd-cook-actions button{font-size:12px;padding:7px;min-height:32px}.fd-playing .fd-cook-actions .fd-options{max-height:28vh;gap:4px}.fd-active-recipe{left:7px;bottom:110px;width:min(310px,64vw);padding:7px;gap:4px}.fd-recipe-heading strong{font-size:13px}.fd-recipe-parts span{font-size:10px}.fd-score-only .fd-mini-score{font-size:9px;gap:4px}.fd-playing .fd-controls{display:none}}
 @media(pointer:coarse) and (min-width:651px){.fd-active-recipe{bottom:122px}.fd-playing .fd-cook-actions{bottom:216px}}
+
+.fd-playing .fd-cook-actions{bottom:calc(var(--fd-recipe-bottom,47px) + var(--fd-recipe-height,75px) + 8px)}.fd-help-off .fd-cook-actions .fd-ingredient-wanted{background:#ffffff15;border-color:#fff3;color:white}@media(max-width:650px){.fd-playing .fd-cook-actions{--fd-recipe-bottom:110px}}@media(pointer:coarse) and (min-width:651px){.fd-playing .fd-cook-actions{--fd-recipe-bottom:122px}}
