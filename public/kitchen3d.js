@@ -30,8 +30,10 @@ export function createKitchen(scene,host,config,send){
  const target=new T.Mesh(new T.RingGeometry(.64,.72,48),new T.MeshBasicMaterial({color:0x70f2c5,transparent:true,opacity:.7,side:T.DoubleSide}));target.rotation.x=-Math.PI/2;target.position.y=.04;group.add(target);target.visible=false;
  const markerLabels=new Map();for(const s of config.stations){const l=textSprite(s.kind==='machine'?'M'+(s.index+1)+' · '+s.label:s.label);l.position.set(s.x,s.kind==='machine'?2.70:1.77,s.z);l.visible=false;group.add(l);markerLabels.set(s.id,l);}
  const held=new Map(),readyCups=new Map();
- const hud=document.createElement('div');hud.className='fd-kitchen';hud.hidden=true;host.append(hud);
- let room=null,nearest=null,lastKey='',lastNotice=0;
+ const hud=document.createElement('div');hud.className='fd-kitchen fd-cook-actions';hud.hidden=true;host.append(hud);
+ const ticket=document.createElement('section');ticket.className='fd-active-recipe';ticket.hidden=true;host.append(ticket);
+ let room=null,nearest=null,lastKey='',ticketKey='',candidate=null,stationSince=0,openStation=null,livePos=null,liveActive=false;
+ const close=(pos,s,extra=0)=>!!(pos&&s&&Math.hypot(pos.x-s.x,pos.z-s.z)<=s.reach+extra);
  const local=p=>p?.prep||null;
  const recipe=p=>room?.game.orders.find(o=>o.id===p?.prep?.orderId);
  const sendAction=(station,value,kind='use')=>send({station,value,kind});
@@ -40,31 +42,48 @@ export function createKitchen(scene,host,config,send){
   if(!s)return [];if(s.kind==='cups')return config.sizes;if(s.kind==='drinks')return config.drinks;if(s.kind==='toppings')return config.toppings;return [];
  }
  function use(key='E'){
-  const p=room?.players.find(p=>p.id===room.you);if(!p||p.role!=='cook')return false;
-  if(key==='Q'){const trash=stations.get('trash');if(p.pos&&Math.hypot(p.pos.x-trash.x,p.pos.z-trash.z)<=trash.reach+.28)sendAction('trash');else send({kind:'hint',message:'Acércate a la papelera para desechar el vaso.'});return true;}
-  if(!nearest){send({kind:'hint',message:'Acércate a una estación iluminada.'});return true;}
-  const options=choices(nearest,p);
-  if(/^[1-9]$/.test(key)){if(options[Number(key)-1])sendAction(nearest.id,options[Number(key)-1]);return true;}
-  if(options.length){hud.querySelector('button')?.focus({preventScroll:true});return true;}
-  if(nearest.kind==='machine'&&room.game.broken?.[nearest.index]){sendAction(nearest.id,null,'repair');return true;}
-  if(nearest.kind==='machine'&&room.game.stock?.[nearest.index]===0){sendAction(nearest.id,null,'refill');return true;}
-  sendAction(nearest.id);return true;
+  const p=room?.players.find(p=>p.id===room.you);if(!liveActive||!p||p.role!=='cook')return false;
+  if(key==='Q'){const trash=stations.get('trash');if(close(livePos,trash,.10))sendAction('trash');else send({kind:'hint',message:'Acércate a la papelera para desechar el vaso.'});return true;}
+  const expected=stations.get(suggested(p)),s=expected&&close(livePos,expected,.10)?expected:null;
+  if(!s){if(key==='E'||key==='F')send({kind:'hint',message:p.prep?'Acércate a la estación de tu receta.':'Espera una comanda automática.'});return true;}
+  if(p.prep?.task)return true;
+  const options=choices(s,p);
+  if(/^[1-9]$/.test(key)){if(openStation?.id===s.id&&options[Number(key)-1])sendAction(s.id,options[Number(key)-1]);return true;}
+  if(options.length){openStation=s;candidate=s.id;stationSince=performance.now()-200;return true;}
+  if(s.kind==='machine'&&room.game.broken?.[s.index])sendAction(s.id,null,'repair');
+  else if(s.kind==='machine'&&room.game.stock?.[s.index]===0)sendAction(s.id,null,'refill');
+  else sendAction(s.id);return true;
  }
- hud.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!nearest)return;if(b.dataset.refill)sendAction(nearest.id,null,'refill');else if(b.dataset.value!==undefined)sendAction(nearest.id,b.dataset.value);else use();});
+ hud.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||!liveActive||!openStation||b.dataset.station!==openStation.id||!close(livePos,openStation,.12))return;const p=room.players.find(p=>p.id===room.you);if(p?.prep?.task||suggested(p)!==openStation.id)return;if(b.dataset.refill)sendAction(openStation.id,null,'refill');else if(b.dataset.value!==undefined)sendAction(openStation.id,b.dataset.value);else use();});
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function update(next,avatars,now,active,fpCamera=null){
   room=next;const p=room.players.find(p=>p.id===room.you),a=avatars.get(room.you),pos=a?.root.position;
-  nearest=null;let dist=Infinity;
-  if(active&&p?.role==='cook'&&pos)for(const s of config.stations){const d=Math.hypot(pos.x-s.x,pos.z-s.z);if(d<=s.reach+.14&&d<dist){nearest=s;dist=d;}}
-  const wanted=stations.get(suggested(p));target.visible=false;if(target.visible)target.position.set(wanted.x,.04,wanted.z);
-  marker.visible=Boolean(nearest&&window.FrozenHelp?.enabled()!==false);if(nearest)marker.position.set(nearest.x,.045,nearest.z);
-  for(const [id,l] of markerLabels)l.visible=Boolean(window.FrozenHelp?.enabled()!==false&&active&&p?.role==='cook'&&(id===wanted?.id||id===nearest?.id));
-  hud.hidden=!active||p?.role!=='cook'||(!p.prep&&!nearest);
-  if(!hud.hidden){const v=local(p),o=recipe(p),options=choices(nearest,p),stock=nearest?.kind==='machine'?room.game.stock?.[nearest.index]:null;
-   const key=JSON.stringify([v?.orderId,v?.size,v?.flavor,v?.drink,v?.toppings,v?.overflow,v?.task?.kind,nearest?.id,stock,wanted?.id,room.game.broken?.[nearest?.index]]);
-   if(key!==lastKey){lastKey=key;hud.innerHTML='<strong>'+esc(nearest?.label||wanted?.label||'Cocina Frozen')+'</strong><small>'+(v?.task?'Preparando…':!o?'Selecciona una comanda libre en el panel.':nearest?'Estación al alcance':'Acércate a la siguiente estación.')+'</small>'+
-    (options.length?'<div class="fd-options">'+options.map((x,i)=>'<button type="button" data-value="'+esc(x)+'"><b>'+(i+1)+'</b> '+esc(x)+'</button>').join('')+'</div>':nearest?'<button type="button" data-use="1">E · '+(nearest.kind==='machine'?(room.game.broken?.[nearest.index]?'Reparar máquina':stock===0?'Recargar máquina':'Servir granizado'):nearest.kind==='trash'?'Desechar vaso':'Entregar al mostrador')+'</button>':'')+
-    (stock!==null&&stock!==undefined?'<small>Capacidad: '+stock+'/'+(room.game.upgrades?.capacity||config.capacity)+'</small><button type="button" data-refill="1">Recargar</button>':'');
+  livePos=pos;liveActive=active;
+  const v=local(p),o=recipe(p),wanted=active&&p?.role==='cook'?stations.get(suggested(p)):null;
+  const t=performance.now(),speed=a?.pred?.speed??p?.pos?.speed??0;
+  // Only the correct station can open. Dwell and hysteresis avoid flickering at the boundary.
+  if(!wanted||!close(pos,wanted,.15)||speed>.45||v?.task){openStation=null;candidate=null;stationSince=0;}
+  else if(openStation?.id!==wanted.id){
+   if(close(pos,wanted,-.12)&&speed<.22){if(candidate!==wanted.id){candidate=wanted.id;stationSince=t;}if(t-stationSince>=180)openStation=wanted;}
+   else {candidate=null;stationSince=0;}
+  }
+  nearest=openStation;target.visible=false;marker.visible=!!(nearest&&window.FrozenHelp?.enabled()!==false);
+  if(nearest)marker.position.set(nearest.x,.045,nearest.z);
+  // No camera-facing station labels while walking. The guide supplies the destination instead.
+  for(const l of markerLabels.values())l.visible=false;
+  ticket.hidden=!active||p?.role!=='cook';
+  if(!ticket.hidden){
+   const tk=JSON.stringify([o?.id,o?.flavor,o?.size,o?.drink,o?.toppings,v?.size,v?.flavor,v?.drink,v?.toppings,v?.overflow,!!v?.task]);
+   if(tk!==ticketKey){ticketKey=tk;ticket.innerHTML=o?'<div class="fd-recipe-heading"><small>TU COMANDA · ASIGNADA AUTOMÁTICAMENTE</small><strong>#'+o.id+' · '+esc(o.flavor)+'</strong></div><div class="fd-recipe-parts"><span class="'+(v.size===o.size?'done':'')+'">'+esc(o.size)+'</span><span class="'+(v.flavor===o.flavor?'done':'')+'">'+esc(o.flavor)+'</span><span class="'+(v.drink===o.drink?'done':'')+'">'+esc(o.drink)+'</span><span class="'+(o.toppings.every(x=>v.toppings.includes(x))?'done':'')+'">'+esc(o.toppings.join(' · ')||'Sin toppings')+'</span></div>':'<div class="fd-recipe-heading"><small>COCINA · COMANDAS AUTOMÁTICAS</small><strong>Esperando pedido</strong></div>';}
+  }
+  hud.hidden=!active||p?.role!=='cook'||!nearest;
+  if(!hud.hidden){
+   const options=choices(nearest,p),stock=nearest.kind==='machine'?room.game.stock?.[nearest.index]:null,broken=room.game.broken?.[nearest.index],id=esc(nearest.id);
+   const correct=nearest.kind==='cups'?[o?.size]:nearest.kind==='drinks'?[o?.drink]:nearest.kind==='toppings'?(o?.toppings||[]).filter(x=>!v.toppings.includes(x)):[];
+   const key=JSON.stringify([v?.orderId,v?.size,v?.flavor,v?.drink,v?.toppings,nearest.id,stock,broken]);
+   if(key!==lastKey){lastKey=key;hud.innerHTML='<strong>'+esc(nearest.label)+'</strong><small>Estación al alcance · selecciona una opción</small>'+
+    (options.length?'<div class="fd-options">'+options.map((x,i)=>'<button type="button" data-station="'+id+'" data-value="'+esc(x)+'" class="'+(correct.includes(x)?'fd-ingredient-wanted':'')+'" '+(nearest.kind==='toppings'&&v.toppings.includes(x)?'disabled':'')+'><b>'+(i+1)+'</b><span>'+esc(x)+'</span></button>').join('')+'</div>':'<button type="button" data-station="'+id+'" data-use="1">E · '+(nearest.kind==='machine'?(broken?'Reparar máquina':stock===0?'Recargar máquina':'Servir '+esc(nearest.label)):nearest.kind==='trash'?'Desechar vaso':'Entregar al mostrador')+'</button>')+
+    (stock!==null&&stock!==undefined?'<small>Capacidad: '+stock+'/'+(room.game.upgrades?.capacity||config.capacity)+'</small><button type="button" data-station="'+id+'" data-refill="1" '+(stock>=(room.game.upgrades?.capacity||config.capacity)?'disabled':'')+'>Recargar</button>':'');
    }
   }
   for(const player of room.players){const v=player.prep,avatar=avatars.get(player.id);if(!avatar||!v?.size)continue;let h=held.get(player.id);if(!h){h=cupModel();held.set(player.id,h);scene.add(h.g);}
@@ -80,6 +99,6 @@ export function createKitchen(scene,host,config,send){
   for(let i=0;i<ready.length;i++){const o=ready[i];let h=readyCups.get(o.id);if(!h){h=cupModel();readyCups.set(o.id,h);scene.add(h.g);}h.g.position.set(-2.55+(i%6)*.72,1.035,-2.53);h.g.scale.setScalar(.85);h.fill.visible=true;h.fillMat.color.set(config.colors[config.flavors.indexOf(o.flavor)]||'#ff9dc8');h.topping.visible=o.toppings.length>0;h.straw.visible=true;h.drip.visible=false;}
   for(const [id,h] of readyCups)if(!ready.some(o=>o.id===id)){scene.remove(h.g);dispose(h.g);readyCups.delete(id);}
  }
- return {update,use,destroy(){hud.remove();}};
+ return {update,use,destroy(){ticket.remove();hud.remove();}};
 }
 function dispose(root){root.traverse(o=>{o.geometry?.dispose();if(o.material&&!Array.isArray(o.material)&&![metal,pink,white,transparent].includes(o.material))o.material.dispose();});}
